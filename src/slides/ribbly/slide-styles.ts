@@ -5,6 +5,8 @@ import {
   CAPSULE_VESSELS,
   CARD_PAPERS,
   CARD_SEALS,
+  LETTER_PAPERS,
+  LETTER_SEALS,
   COVER_BALLOONS,
   COVER_DETAILS,
   COVER_FRAMES,
@@ -167,7 +169,11 @@ const loveCommon = (skip: Parameters<typeof decoAxis>[0] = []): StyleAxis[] => [
 export const PAREJA_STYLES: Record<string, readonly StyleAxis[]> = {
   'intro.brand': [TYPE_AXIS, loveDeco(['corazones'])],
   'cover.gift': [TYPE_AXIS, loveDeco(['corazones'])],
-  'story.card': CUMPLE_STYLES['story.card']!.slice(0, 2).concat(loveCommon(['confeti'])),
+  'story.card': [
+    pieceAxis('papel', 'Papel', LETTER_PAPERS),
+    pieceAxis('sello', 'Sticker del sobre', LETTER_SEALS),
+    ...loveCommon(['confeti']),
+  ],
   'media.video': [pieceAxis('filtro', 'Filtro', VIDEO_FILTERS), ...loveCommon(['confeti'])],
   'media.mix': [pieceAxis('portada', 'Portada', MIX_COVERS), ...loveCommon()],
   'game.quiz': [pieceAxis('tarjetas', 'Tarjetas', QUIZ_CARDS), ...loveCommon(['confeti'])],

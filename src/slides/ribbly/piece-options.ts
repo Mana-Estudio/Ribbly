@@ -78,6 +78,26 @@ export const CARD_SEALS = [
   ['regalo', 'Regalo'],
 ] as const satisfies PieceOptions
 
+/**
+ * La carta de Pareja: una hoja que sube desde el sobre. Su papel de siempre es
+ * rayado y su sticker, el corazón (con los de Cumpleaños, «Liso» y «Torta» no
+ * correspondían y la carta no los mostraba).
+ */
+export const LETTER_PAPERS = [
+  ['original', 'Rayado'],
+  ['liso', 'Liso'],
+  ['cuadros', 'Cuadriculado'],
+  ['kraft', 'Kraft'],
+  ['acuarela', 'Acuarela'],
+] as const satisfies PieceOptions
+
+export const LETTER_SEALS = [
+  ['original', 'Corazón'],
+  ['estrella', 'Estrella'],
+  ['regalo', 'Regalo'],
+  ['torta', 'Torta'],
+] as const satisfies PieceOptions
+
 /** 05 · Lo que sostiene cada polaroid. */
 export const MOMENTS_FASTENERS = [
   ['original', 'Moños'],

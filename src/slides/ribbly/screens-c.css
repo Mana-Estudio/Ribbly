@@ -862,6 +862,42 @@
   );
 }
 
+/* El papel de la carta (eje `papel`, LETTER_PAPERS): rayada, salvo que elijan otro. */
+.rb-letter[data-papel] .rb-letter-text {
+  background: none;
+}
+
+.rb-letter[data-papel='cuadros'] {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 calc(var(--u) * 17),
+      #f3dde3 calc(var(--u) * 17) calc(var(--u) * 18)
+    ),
+    repeating-linear-gradient(
+      180deg,
+      transparent 0 calc(var(--u) * 17),
+      #f3dde3 calc(var(--u) * 17) calc(var(--u) * 18)
+    ),
+    #fffdfa;
+}
+
+.rb-letter[data-papel='kraft'] {
+  background:
+    radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.12) 0 1px, transparent 2px) 0 0 /
+      calc(var(--u) * 9) calc(var(--u) * 9),
+    radial-gradient(circle at 70% 60%, rgba(80, 50, 20, 0.12) 0 1px, transparent 2px) 0 0 /
+      calc(var(--u) * 13) calc(var(--u) * 13),
+    linear-gradient(170deg, #e2c39c 0%, #d2ab7f 100%);
+  color: #3b2817;
+}
+
+.rb-letter[data-papel='acuarela'] {
+  background:
+    radial-gradient(70% 45% at 15% 10%, rgba(255, 143, 177, 0.3), transparent 70%),
+    radial-gradient(60% 40% at 90% 95%, rgba(178, 141, 255, 0.26), transparent 70%), #fffaf6;
+}
+
 .rb-pocket {
   position: relative;
   z-index: 2;

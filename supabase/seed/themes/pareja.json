@@ -17,7 +17,7 @@
     ],
     "features": [
       "Portada con su nombre y un regalo que se abre al tocarlo.",
-      "Tu carta en un sobre con lacre, escrita a mano.",
+      "Tu carta en un sobre con sticker, escrita a mano.",
       "Sus fotos como polaroids con luces y una tapa de revista.",
       "Trivia, tragamonedas, cuponera de amor y galletita de la fortuna.",
       "Regalo sorpresa al final, si querés sumar entradas o una gift card."
@@ -66,11 +66,11 @@
           "look": "pareja",
           "screenTitle": "Dedicatoria",
           "editorTitle": "Dedicatoria",
-          "editorIntro": "Llega en un sobre con lacre: lo abre tocando el corazón y adentro está tu carta, con su nombre arriba y tu firma abajo.",
+          "editorIntro": "Llega en un sobre cerrado con un sticker: lo abre tocándolo y adentro está tu carta, con su nombre arriba y tu firma abajo.",
           "title": "Mi dedicatoria",
           "subtitle": "de {{de}}, con amor",
           "envelopeLine": "",
-          "hint": "Tocá el lacre para abrir tu carta 💌",
+          "hint": "Tocá el sticker para abrir tu carta 💌",
           "openLabel": "Abrir mi carta",
           "saveLabel": "Guardar recuerdo",
           "defaultText": "Hay días en los que no alcanzan las palabras, así que te hice esto. Gracias por cada risa, cada viaje y cada abrazo. Te elijo todos los días ❤️"

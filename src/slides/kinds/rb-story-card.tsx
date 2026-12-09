@@ -20,17 +20,22 @@ function sealIcon(sello: string | undefined): IconName {
   return 'torta'
 }
 
-/** Pareja: la carta en una hoja rayada que sube desde el sobre abierto. */
+/**
+ * Pareja: la carta en una hoja que sube desde el sobre abierto. Rayada, salvo
+ * que quien regala elija otro papel (eje `papel`, LETTER_PAPERS).
+ */
 function Letter({
   name,
   text,
   sender,
   calm,
+  papel,
 }: {
   name: string
   text: string
   sender: string
   calm: boolean | null
+  papel?: string
 }) {
   const size = text.length > 210 ? 17 : text.length > 150 ? 18.5 : 20
   return (
@@ -42,6 +47,7 @@ function Letter({
     >
       <motion.div
         className="rb-letter"
+        data-papel={papel && papel !== 'original' ? papel : undefined}
         initial={calm ? false : { y: '42%' }}
         animate={{ y: '0%' }}
         transition={{ duration: 0.9, delay: 0.2, ease: ease.out }}
@@ -205,7 +211,7 @@ export function StoryCard({ theme, buyer, ctx }: Props<'story.card'>) {
                     aria-label={pareja ? 'Abrir la carta' : 'Abrir la tarjeta'}
                     whileTap={{ scale: 0.88 }}
                   >
-                    {pareja ? (
+                    {pareja && (!ctx.style.sello || ctx.style.sello === 'original') ? (
                       <Heart still color="#FF8A9A" style={{ width: u(28) }} />
                     ) : (
                       <Icon name={sealIcon(ctx.style.sello)} size={u(38)} />
@@ -238,6 +244,7 @@ export function StoryCard({ theme, buyer, ctx }: Props<'story.card'>) {
                 text={text}
                 sender={ctx.senderName}
                 calm={calm}
+                papel={ctx.style.papel}
               />
             ) : (
               <motion.div

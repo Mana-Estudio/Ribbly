@@ -733,6 +733,8 @@ export const POLAROID_MARGIN = 7
 
 export interface MomentsData {
   photos: (string | undefined)[]
+  /** El campo que edita cada polaroid en el editor; sin esto, `moments.<i>`. */
+  edits?: string[]
   kicker: string
   title: string
   phrase: string
@@ -741,7 +743,12 @@ export interface MomentsData {
 
 const INK = '#2E1A24'
 
-function polaroid(spot: PolaroidSpot, src: string | undefined, i: number): GroupNode {
+function polaroid(
+  spot: PolaroidSpot,
+  src: string | undefined,
+  i: number,
+  edit = `moments.${i}`,
+): GroupNode {
   const { w, h } = spot
   const m = POLAROID_MARGIN
   const photoW = w - m * 2
@@ -749,7 +756,7 @@ function polaroid(spot: PolaroidSpot, src: string | undefined, i: number): Group
   return {
     type: 'group',
     id: `polaroid-${i}`,
-    edit: `moments.${i}`,
+    edit,
     x: spot.x,
     y: spot.y,
     rotate: spot.rotate,
@@ -882,7 +889,7 @@ export function momentsScene(data: MomentsData, measure: Measure): Scene {
 
   // Las polaroids.
   const spots = polaroidSpots(photos.length || 1)
-  spots.forEach((spot, i) => fg.push(polaroid(spot, photos[i], i)))
+  spots.forEach((spot, i) => fg.push(polaroid(spot, photos[i], i, data.edits?.[i])))
 
   // La frase dentro de un óvalo dibujado a mano.
   const [phrasePlain, phraseAccent] = splitAccent(data.phrase, 2)

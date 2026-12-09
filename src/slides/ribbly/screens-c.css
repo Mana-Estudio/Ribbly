@@ -161,6 +161,21 @@
   cursor: pointer;
 }
 
+/* Solo en el editor, con las 4 polaroids ocupadas: el lugar para sumar otra. */
+.rb-lm-add {
+  position: absolute;
+  z-index: 3;
+  left: 16px;
+  bottom: calc(var(--u) * 58);
+  padding: calc(var(--u) * 6) calc(var(--u) * 12);
+  border: 1.5px dashed rgba(46, 26, 36, 0.55);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  color: #2e1a24;
+  font-weight: 600;
+  font-size: calc(var(--u) * 12);
+}
+
 .rb-zoom > .rb-lm-zoom-nav {
   position: absolute;
   left: 50%;

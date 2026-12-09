@@ -1114,6 +1114,8 @@ export function cumpleSpots(count: number): CumplePolaroidSpot[] {
 export interface CumpleMomentsData {
   variant: string
   photos: (string | undefined)[]
+  /** El campo que edita cada polaroid en el editor; sin esto, `moments.<i>`. */
+  edits?: string[]
   kicker: string
   title: string
   phrase: string
@@ -1235,6 +1237,7 @@ function cumplePolaroid(
   i: number,
   c: MomentsPalette,
   sujecion?: string,
+  edit?: string,
 ): GroupNode {
   const { w, h } = spot
   const m = 8
@@ -1270,7 +1273,7 @@ function cumplePolaroid(
   return {
     type: 'group',
     id: `polaroid-${i}`,
-    edit: `moments.${i}`,
+    edit: edit ?? `moments.${i}`,
     style: 'sujecion,disposicion',
     x: spot.x,
     y: spot.y,
@@ -1450,7 +1453,7 @@ export function cumpleMomentsScene(data: CumpleMomentsData, measure: Measure): S
 
   // Las polaroids.
   arrangeSpots(cumpleSpots(photos.length || 1), style.disposicion).forEach((spot, i) =>
-    fg.push(cumplePolaroid(spot, photos[i], i, c, style.sujecion)),
+    fg.push(cumplePolaroid(spot, photos[i], i, c, style.sujecion, data.edits?.[i])),
   )
 
   // La vela sobre la frase.

@@ -1323,8 +1323,14 @@ function FieldEditor({
   const shape = definition.buyerSchema ? objectShape(definition.buyerSchema) : null
   if (!shape) return null
   const content = draft.slides[slideKey] ?? {}
-  const setContent = (next: Record<string, unknown>) =>
-    change((d) => ({ ...d, slides: { ...d.slides, [slideKey]: next } }))
+  // Los cambios se aplican sobre lo último guardado, no sobre `content`: una
+  // foto termina de subir segundos después (a veces con el globo ya cerrado o
+  // con otra foto subiendo) y si no pisaría lo que cambió mientras tanto.
+  const updateContent = (update: (latest: Record<string, unknown>) => Record<string, unknown>) =>
+    change((d) => ({
+      ...d,
+      slides: { ...d.slides, [slideKey]: update(d.slides[slideKey] ?? {}) },
+    }))
 
   const segments = path.split('.')
   // Un ítem de una lista: `moments.2`, `wishes.4`.
@@ -1338,13 +1344,14 @@ function FieldEditor({
     const current = list[i]
     const fullShape = objectShape(item)
     const itemShape = fullShape && noPhotos ? withoutPhotos(fullShape) : fullShape
-    const setItem = (next: unknown) => {
-      const filled = list.slice()
-      // Si se edita un lugar vacío (la 4ª foto sin las anteriores), se completa.
-      while (filled.length < i) filled.push(defaultFor(item))
-      filled[i] = next
-      setContent({ ...content, [listKey]: filled })
-    }
+    const setItem = (next: unknown) =>
+      updateContent((latest) => {
+        const filled = ((latest[listKey] as unknown[] | undefined) ?? []).slice()
+        // Si se edita un lugar vacío (la 4ª foto sin las anteriores), se completa.
+        while (filled.length < i) filled.push(defaultFor(item))
+        filled[i] = next
+        return { ...latest, [listKey]: filled }
+      })
     const form = itemShape ? (
       <SchemaForm
         schema={noPhotos ? z.object(itemShape as Record<string, z.ZodType>) : item}
@@ -1372,7 +1379,12 @@ function FieldEditor({
             type="button"
             className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-red-600 hover:underline"
             onClick={() => {
-              setContent({ ...content, [listKey]: list.filter((_, j) => j !== i) })
+              updateContent((latest) => ({
+                ...latest,
+                [listKey]: ((latest[listKey] as unknown[] | undefined) ?? []).filter(
+                  (_, j) => j !== i,
+                ),
+              }))
               onDone()
             }}
           >
@@ -1396,7 +1408,13 @@ function FieldEditor({
       <SchemaForm
         schema={subset}
         value={content}
-        onChange={setContent}
+        // Solo los campos de este globo: el resto de la slide queda como esté ahora.
+        onChange={(next) =>
+          updateContent((latest) => ({
+            ...latest,
+            ...Object.fromEntries(keys.filter((key) => key in next).map((key) => [key, next[key]])),
+          }))
+        }
         idPrefix={`inline-${slideKey}`}
         media={media}
         errors={issuesByPath(subset, content)}

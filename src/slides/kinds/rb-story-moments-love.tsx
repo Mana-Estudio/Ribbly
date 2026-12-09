@@ -7,9 +7,10 @@ import { SCENES_PAREJA } from '../ribbly/art'
 import { cumpleMomentsScene } from '../ribbly/cumple-art'
 import { momentsScene, withoutPhotos, type Measure } from '../ribbly/love-art'
 import { SceneView, useSceneMeasure, type Entrance } from '../ribbly/scene-svg'
+import { momentSlots, type MomentSlot } from '../ribbly/moments'
 import { createMeasure, drawScene } from '../ribbly/story-image'
 import { StoryShare } from '../ribbly/StoryShare'
-import { Stage, u } from '../ribbly/ui'
+import { editable, Stage, u } from '../ribbly/ui'
 import { fill } from '../ribbly/vars'
 import { Appear, spring } from './motion'
 import type { Props } from './shared'
@@ -49,26 +50,28 @@ export function StoryMomentsGrid({ theme, buyer, ctx }: Props<'story.moments'>) 
   const active = ctx.active
   // Sin fotos (lo eligió quien regala): cada polaroid lleva su año grande.
   const noPhotos = !!ctx.noPhotos
-  const loaded = buyer.moments.filter(
-    (m) => (m.photo && !noPhotos) || m.caption.trim() || m.year.trim(),
-  )
-  const moments: Moment[] = loaded.length
-    ? loaded.map((m, i) => ({
-        src: noPhotos ? undefined : ctx.resolveMedia(m.photo),
-        scene: i % SCENES_PAREJA.length,
-        caption: m.caption.trim() || m.year.trim(),
-        year: m.year.trim(),
-      }))
-    : // Sin fotos todavía: cuatro lugares vacíos para ver cómo queda.
-      [0, 1, 2, 3].map((i) => ({ scene: i % SCENES_PAREJA.length, caption: '', year: '' }))
-
-  const shown = moments.slice(0, 4)
+  // Los cargados en orden; en el editor, la grilla suma lugares vacíos hasta 4
+  // y cada polaroid edita el momento que muestra (ver ribbly/moments.ts).
+  const { loaded, grid, next } = momentSlots(buyer.moments, { editing: ctx.editing, noPhotos })
+  const toMoment = ({ item }: MomentSlot<(typeof buyer.moments)[number]>, i: number): Moment =>
+    item
+      ? {
+          src: noPhotos ? undefined : ctx.resolveMedia(item.photo),
+          scene: i % SCENES_PAREJA.length,
+          caption: item.caption.trim() || item.year.trim(),
+          year: item.year.trim(),
+        }
+      : { scene: i % SCENES_PAREJA.length, caption: '', year: '' }
+  // Sin nada cargado, los cuatro lugares vacíos (para ver cómo queda).
+  const moments: Moment[] = (loaded.length ? loaded : grid).map(toMoment)
+  const shown = grid.map(toMoment)
   const [zoom, setZoom] = useState<number | null>(null)
 
   const cumple = theme.look !== 'pareja'
   const data = {
     variant: buyer.variant,
     photos: shown.map((m) => m.src),
+    edits: grid.map((slot) => `moments.${slot.index}`),
     kicker: fill(theme.kicker, ctx.vars),
     title: buyer.title.trim() || fill(theme.title, ctx.vars),
     phrase: buyer.phrase.trim() || fill(theme.phrase, ctx.vars),
@@ -150,6 +153,12 @@ export function StoryMomentsGrid({ theme, buyer, ctx }: Props<'story.moments'>) 
         >
           +{moments.length - shown.length} {noPhotos ? 'más' : 'fotos'}
         </button>
+      )}
+      {next !== null && (
+        // En el editor, con las 4 polaroids ocupadas: el lugar para sumar el 5º momento en adelante.
+        <span className="rb-lm-add" {...editable(ctx, `moments.${next}`)}>
+          + Sumar {noPhotos ? 'momento' : 'foto'}
+        </span>
       )}
 
       <AnimatePresence>

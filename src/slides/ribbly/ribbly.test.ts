@@ -361,9 +361,32 @@ describe('cumpleaños: variantes de diseño y editor directo', () => {
 
   it('en el diseño Noche, las notas sin tocar pasan a ser las razones', () => {
     const theme = { suggestions: ['Que viajes'], nightSuggestions: ['Por tu forma de mirarme'] }
-    expect(wishesFor(theme, { wishes: [] }, true)).toEqual(['Por tu forma de mirarme'])
-    expect(wishesFor(theme, { wishes: ['Que viajes'] }, true)).toEqual(['Por tu forma de mirarme'])
-    expect(wishesFor(theme, { wishes: ['Que viajes'] }, false)).toEqual(['Que viajes'])
-    expect(wishesFor(theme, { wishes: ['La mía'] }, true)).toEqual(['La mía'])
+    const texts = (night: boolean, wishes: string[]) =>
+      wishesFor(theme, { wishes }, night).map((w) => w.text)
+    expect(texts(true, [])).toEqual(['Por tu forma de mirarme'])
+    expect(texts(true, ['Que viajes'])).toEqual(['Por tu forma de mirarme'])
+    expect(texts(false, ['Que viajes'])).toEqual(['Que viajes'])
+    expect(texts(true, ['La mía'])).toEqual(['La mía'])
+  })
+
+  it('cada nota edita su deseo aunque haya uno vacío en el medio', () => {
+    const theme = { suggestions: ['A', 'B', 'C'], nightSuggestions: ['X', '', 'Z'] }
+    // Vació la 2ª: la nota de «Tercero» sigue editando `wishes.2`, no `wishes.1`.
+    expect(wishesFor(theme, { wishes: ['Primero', '  ', 'Tercero'] }, false)).toEqual([
+      { text: 'Primero', index: 0 },
+      { text: 'Tercero', index: 2 },
+    ])
+    // Sin tocar, con un hueco: las sugeridas con las posiciones de su lista.
+    expect(wishesFor(theme, { wishes: ['A', '', 'B', 'C'] }, false)).toEqual([
+      { text: 'A', index: 0 },
+      { text: 'B', index: 2 },
+      { text: 'C', index: 3 },
+    ])
+    // Todo vacío: las sugeridas, cada una en su lugar.
+    expect(wishesFor(theme, { wishes: ['', ''] }, false).map((w) => w.index)).toEqual([0, 1, 2])
+    expect(wishesFor(theme, { wishes: [] }, true)).toEqual([
+      { text: 'X', index: 0 },
+      { text: 'Z', index: 2 },
+    ])
   })
 })

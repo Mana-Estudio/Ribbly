@@ -33,17 +33,36 @@ export function StoryWishes(props: Props<'story.wishes'>) {
   )
 }
 
-/** Las notas de quien regala; sin tocar, las sugeridas del diseño. */
+export interface WishNote {
+  text: string
+  /** Su posición en la lista de quien regala: el campo que edita (`wishes.<index>`). */
+  index: number
+}
+
+/** Las que tienen texto, cada una con su posición en la lista. */
+function filled(list: readonly string[]): WishNote[] {
+  return list.flatMap((text, index) => (text.trim() ? [{ text, index }] : []))
+}
+
+/**
+ * Las notas de quien regala; sin tocar, las sugeridas del diseño.
+ *
+ * Se saltean las vacías, así que cada nota lleva su posición en la lista: si
+ * la 2ª nota editara siempre `wishes.1`, al vaciar una del medio las de abajo
+ * se corren y tocar una abre (o quita) la de al lado.
+ */
 export function wishesFor(
   theme: { suggestions: string[]; nightSuggestions: string[] },
   buyer: { wishes: string[] },
   night: boolean,
-): string[] {
-  const mine = buyer.wishes.filter((w) => w.trim())
+): WishNote[] {
+  const mine = filled(buyer.wishes)
   const untouched =
-    !mine.length || mine.join('\n') === theme.suggestions.filter((w) => w.trim()).join('\n')
-  if (untouched) {
-    return ((night ? theme.nightSuggestions : theme.suggestions) ?? []).filter((w) => w.trim())
+    !mine.length ||
+    mine.map((w) => w.text).join('\n') === theme.suggestions.filter((w) => w.trim()).join('\n')
+  // Sin tocar en el diseño de siempre, las suyas son las sugeridas (con sus posiciones).
+  if (untouched && (night || !mine.length)) {
+    return filled((night ? theme.nightSuggestions : theme.suggestions) ?? [])
   }
   return mine
 }
@@ -147,13 +166,13 @@ function WishesSky(props: Props<'story.wishes'>) {
         </div>
 
         <div className="rb-notes rb-scroll">
-          {wishes.map((wish, i) => {
+          {wishes.map(({ text: wish, index }, i) => {
             const last = i === wishes.length - 1 && wishes.length > 1
             const tilt = TILTS[i % TILTS.length]!
             return (
               <motion.div
-                key={i}
-                {...editable(ctx, `wishes.${i}`, 'notas,sujecion')}
+                key={index}
+                {...editable(ctx, `wishes.${index}`, 'notas,sujecion')}
                 className={`rb-note ${last ? 'is-last' : ''}`}
                 style={
                   {
@@ -313,13 +332,13 @@ function WishesNight(props: Props<'story.wishes'>) {
         </div>
 
         <div className="rb-night-notes rb-scroll">
-          {wishes.map((wish, i) => {
+          {wishes.map(({ text: wish, index }, i) => {
             const isFeatured = i === featured
             const tilt = isFeatured ? 0 : NIGHT_TILTS[i % NIGHT_TILTS.length]!
             return (
               <motion.div
-                key={i}
-                {...editable(ctx, `wishes.${i}`, 'notas,sujecion')}
+                key={index}
+                {...editable(ctx, `wishes.${index}`, 'notas,sujecion')}
                 className={`rb-night-note ${isFeatured ? 'is-featured' : ''} ${i === loneIndex ? 'is-alone' : ''}`}
                 style={{ '--c': NIGHT_NOTES[i % NIGHT_NOTES.length]! } as Vars}
                 initial={false}

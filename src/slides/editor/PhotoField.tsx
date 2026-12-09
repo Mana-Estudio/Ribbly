@@ -7,13 +7,21 @@ import { cn } from '@/ui/cn'
 import { FieldMessage } from '@/ui/form'
 import { AutoHeight, ease, Notice, Spinner, spring } from '@/ui/motion'
 import type { BuyerPhoto } from '../fields'
-import { compressImage, ImageError, type CompressedImage } from './compress-image'
+import {
+  compressImage,
+  FULL_PHOTO,
+  ImageError,
+  LIGHT_PHOTO,
+  type CompressedImage,
+} from './compress-image'
 import type { UploadResult } from './contract'
 
 /** Cómo se suben y se muestran las fotos: el editor real las manda al servidor, el de prueba las guarda en el navegador. */
 export interface MediaAdapter {
   upload(image: CompressedImage, onProgress: (fraction: number) => void): Promise<UploadResult>
   resolve(ref: BuyerPhoto | null | undefined): string | undefined
+  /** Fotos más livianas (el modo prueba las guarda en el navegador). */
+  light?: boolean
 }
 
 interface Props {
@@ -46,7 +54,7 @@ export function PhotoField({ id, value, onChange, media, disabled, describedBy }
     setError(null)
     setPhase({ step: 'optimizing' })
     try {
-      const image = await compressImage(file)
+      const image = await compressImage(file, media.light ? LIGHT_PHOTO : FULL_PHOTO)
       setPhase({ step: 'uploading', progress: 0 })
       const result = await media.upload(image, (progress) =>
         setPhase({ step: 'uploading', progress }),

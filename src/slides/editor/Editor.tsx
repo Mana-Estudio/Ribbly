@@ -185,6 +185,7 @@ export function Editor({
       return result
     },
     resolve: (ref) => (ref ? media[ref.assetId] : undefined),
+    light: isSandbox,
   }
 
   const playerData: PlayerData = {

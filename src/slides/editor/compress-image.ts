@@ -1,10 +1,16 @@
 /**
  * Compresión de fotos en el navegador, antes de subirlas.
  *
- * El prototipo guardaba la foto original en Base64 dentro del documento de
- * Firestore (límite de 1 MiB): cualquier foto de celular lo rompía. Acá se
- * achica a 1600 px del lado largo y se reencodea en WebP (JPEG si el navegador
- * no sabe encodear WebP, como Safari): una foto de 4 MB queda en ~300 KB.
+ * Se reencodea en WebP (JPEG si el navegador no sabe encodear WebP, como
+ * Safari), por pasos: se prueba el tamaño grande y, si pesa más de lo
+ * buscado, uno más chico.
+ *
+ * Antes iba a 1600 px del lado largo y se veía pixelada: varias pantallas
+ * muestran la foto entera en el celular, que en una pantalla 3× son
+ * 1170 × 2532 píxeles reales (una foto horizontal de 1600 × 1200 se estiraba
+ * más del doble). Ahora va a 2560 px y con más calidad: ~0,6–1,5 MB por foto
+ * (en Storage, no en la base). Con el tope de 30 fotos por Ribbly, una llena
+ * pesa 45 MB como mucho; una común, unos 10 MB.
  */
 
 export interface CompressedImage {
@@ -14,9 +20,44 @@ export interface CompressedImage {
   type: 'image/webp' | 'image/jpeg'
 }
 
-export const MAX_SIDE = 1600
-/** Si después de comprimir sigue pesando más que esto, se achica otra vez. */
-export const TARGET_BYTES = 1_500_000
+export interface EncodeStep {
+  maxSide: number
+  quality: number
+}
+
+export interface PhotoProfile {
+  /** Se prueban en orden: el primero que pesa menos que `target`. */
+  steps: readonly EncodeStep[]
+  target: number
+}
+
+/** Las fotos de una Ribbly. */
+export const FULL_PHOTO: PhotoProfile = {
+  steps: [
+    { maxSide: 2560, quality: 0.86 },
+    { maxSide: 2048, quality: 0.8 },
+    { maxSide: 1600, quality: 0.75 },
+  ],
+  target: 2_500_000,
+}
+
+/**
+ * El modo prueba guarda las fotos en el navegador (localStorage, ~5 MB en
+ * total entre todas): ahí van como antes, más livianas.
+ */
+export const LIGHT_PHOTO: PhotoProfile = {
+  steps: [
+    { maxSide: 1600, quality: 0.82 },
+    { maxSide: 1200, quality: 0.72 },
+  ],
+  target: 1_500_000,
+}
+
+/**
+ * Nunca más que esto: el servidor acepta hasta 4 MiB (MAX_PHOTO_BYTES en
+ * src/server/media.ts) y Vercel corta los pedidos de más de 4,5 MB.
+ */
+export const MAX_UPLOAD_BYTES = 3_800_000
 
 export class ImageError extends Error {
   override name = 'ImageError'
@@ -87,14 +128,23 @@ async function encode(source: Source, maxSide: number, quality: number): Promise
   return { blob: jpeg, width, height, type: 'image/jpeg' }
 }
 
-export async function compressImage(file: Blob): Promise<CompressedImage> {
+export async function compressImage(
+  file: Blob,
+  profile: PhotoProfile = FULL_PHOTO,
+): Promise<CompressedImage> {
   if (file.type && !file.type.startsWith('image/')) {
     throw new ImageError('Ese archivo no es una imagen.')
   }
   const source = await decode(file)
   try {
-    let result = await encode(source, MAX_SIDE, 0.82)
-    if (result.blob.size > TARGET_BYTES) result = await encode(source, 1200, 0.72)
+    let result: CompressedImage | null = null
+    for (const step of profile.steps) {
+      result = await encode(source, step.maxSide, step.quality)
+      if (result.blob.size <= profile.target) break
+    }
+    if (!result || result.blob.size > MAX_UPLOAD_BYTES) {
+      throw new ImageError('Esa foto es demasiado pesada. Probá con otra o sacale una captura.')
+    }
     return result
   } finally {
     source.close()

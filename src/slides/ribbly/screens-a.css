@@ -440,27 +440,89 @@
 
 /* ── 06 · Su canción ────────────────────────────────────────────────────── */
 
-.rb-video {
+/* El video entero en 16:9, un poco más ancho que el texto (12 de margen a cada lado). */
+.rb-video-frame {
+  position: relative;
+  flex-shrink: 0;
+  margin: auto calc(var(--u) * -12);
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: calc(var(--u) * 14);
+  background: #000;
+  box-shadow:
+    0 calc(var(--u) * 18) calc(var(--u) * 44) rgba(0, 0, 0, 0.5),
+    0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+
+.rb-video-frame > iframe,
+.rb-video-frame > img {
   position: absolute;
-  left: 50%;
-  top: 50%;
-  width: max(100%, calc(100cqh * 16 / 9));
-  height: max(100%, calc(100cqw * 9 / 16));
-  transform: translate(-50%, -50%);
+  inset: 0;
+  width: 100%;
+  height: 100%;
   border: 0;
+  object-fit: cover;
   pointer-events: none;
 }
 
-/* El filtro del video (eje `filtro`): sobre el video, la portada o la escena. */
-.rb-filtered[data-filtro='calido'] .rb-bg > :not(.rb-video-shade):not(.rb-vhs) {
+/* En el editor, sin link todavía. */
+.rb-video-frame.is-empty {
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1.5px dashed rgba(255, 255, 255, 0.55);
+  box-shadow: none;
+  backdrop-filter: blur(6px);
+}
+
+.rb-video-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--u) * 8);
+  font-size: calc(var(--u) * 13);
+  font-weight: 600;
+  color: #fff;
+}
+
+/* De fondo, la portada desenfocada (el filtro va en el div y el desenfoque en la foto). */
+.rb-video-ambient {
+  position: absolute;
+  inset: 0;
+}
+
+.rb-video-ambient > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.3);
+  filter: blur(calc(var(--u) * 26)) saturate(1.4);
+}
+
+.rb-video-ambient + .rb-video-shade {
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.5) 0%,
+    rgba(0, 0, 0, 0.32) 34%,
+    rgba(0, 0, 0, 0.82) 64%,
+    #000 82%
+  );
+}
+
+/* El filtro del video (eje `filtro`): sobre el video, la portada o la escena (y el fondo desenfocado). */
+.rb-filtered[data-filtro='calido']
+  :is(.rb-bg, .rb-video-frame)
+  > :not(.rb-video-shade):not(.rb-vhs) {
   filter: sepia(0.35) saturate(1.25) hue-rotate(-8deg) brightness(1.04);
 }
 
-.rb-filtered[data-filtro='bn'] .rb-bg > :not(.rb-video-shade):not(.rb-vhs) {
+.rb-filtered[data-filtro='bn'] :is(.rb-bg, .rb-video-frame) > :not(.rb-video-shade):not(.rb-vhs) {
   filter: grayscale(1) contrast(1.12);
 }
 
-.rb-filtered[data-filtro='sonado'] .rb-bg > :not(.rb-video-shade):not(.rb-vhs) {
+.rb-filtered[data-filtro='sonado']
+  :is(.rb-bg, .rb-video-frame)
+  > :not(.rb-video-shade):not(.rb-vhs) {
   filter: saturate(1.2) brightness(1.08) contrast(0.92);
 }
 
@@ -504,8 +566,14 @@
   animation: rb-vhs-blink 1.4s steps(2) infinite;
 }
 
-.rb-filtered[data-filtro='vhs'] .rb-bg > :not(.rb-video-shade):not(.rb-vhs) {
+.rb-filtered[data-filtro='vhs'] :is(.rb-bg, .rb-video-frame) > :not(.rb-video-shade):not(.rb-vhs) {
   filter: saturate(1.35) contrast(1.08) blur(0.3px);
+}
+
+.rb-video-frame > .rb-vhs::after {
+  top: calc(var(--u) * 10);
+  right: calc(var(--u) * 12);
+  font-size: calc(var(--u) * 11);
 }
 
 @keyframes rb-vhs-blink {

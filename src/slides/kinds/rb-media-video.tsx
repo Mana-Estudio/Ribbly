@@ -14,7 +14,7 @@ import { EmojiText } from '@/ui/Icon'
 import { youtubeId } from '../fields'
 import { useSound } from '../player/use-sound'
 import { Bokeh, Confetti, CoupleScene, PartyScene } from '../ribbly/art'
-import { Btn, Chip, editable, Stage, StyleSpot, T, u } from '../ribbly/ui'
+import { Btn, Chip, editable, Stage, T, u } from '../ribbly/ui'
 import { Appear, ease, spring } from './motion'
 import type { Props } from './shared'
 
@@ -122,7 +122,7 @@ function useYouTube(enabled: boolean) {
 }
 
 /**
- * 06 · Su canción: el video de YouTube a pantalla completa con controles
+ * 06 · Su canción: el video de YouTube entero, en un marco 16:9, con controles
  * propios. El reproductor se monta solo con la slide en pantalla (si no, la
  * música arrancaría una pantalla antes).
  */
@@ -140,6 +140,8 @@ export function MediaVideo({ theme, buyer, ctx }: Props<'media.video'>) {
   const title = buyer.songTitle.trim() || theme.defaultTitle
   const progress = state.duration ? Math.min(state.time / state.duration, 1) : 0
   const showVideo = !!id && active && !state.failed
+  // hqdefault es 4:3 con franjas negras: en el marco 16:9 (cover) quedan afuera.
+  const thumbnail = id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : ''
 
   const params = new URLSearchParams({
     autoplay: '1',
@@ -171,27 +173,12 @@ export function MediaVideo({ theme, buyer, ctx }: Props<'media.video'>) {
         style={{ position: 'absolute', inset: 0, background: 'var(--rb-bg, #0d0a16)' }}
       >
         <div className="rb-bg">
-          {showVideo ? (
-            <motion.iframe
-              ref={frame}
-              className="rb-video"
-              {...editable(ctx, 'youtubeUrl')}
-              src={`${YT_ORIGIN}/embed/${id}?${params}`}
-              allow="autoplay; encrypted-media; fullscreen"
-              title={title}
-              referrerPolicy="strict-origin-when-cross-origin"
-              onLoad={listen}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 1.2, delay: 0.3, ease: ease.out }}
-            />
-          ) : id ? (
-            // Sin reproductor (no se pudo insertar, o la slide no está en pantalla): la portada.
-            <img
-              src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`}
-              alt=""
-              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-            />
+          {id ? (
+            // De fondo, la portada del video agrandada y desenfocada: el color del
+            // video llena la pantalla sin recortar el video, que va entero en su marco.
+            <div className="rb-video-ambient">
+              <img src={thumbnail} alt="" />
+            </div>
           ) : (
             <>
               {theme.look === 'pareja' ? (
@@ -208,13 +195,7 @@ export function MediaVideo({ theme, buyer, ctx }: Props<'media.video'>) {
             </>
           )}
           <div className="rb-video-shade" />
-          {ctx.style.filtro === 'vhs' && <div className="rb-vhs" />}
         </div>
-        <StyleSpot
-          ctx={ctx}
-          styles="filtro"
-          style={{ left: '8%', right: '8%', top: '12%', height: '36%' }}
-        />
 
         <div className="rb-body" style={{ alignItems: 'stretch', textAlign: 'left' }}>
           <Appear active={active} y={-12} style={{ marginTop: u(-22), alignSelf: 'flex-start' }}>
@@ -224,7 +205,43 @@ export function MediaVideo({ theme, buyer, ctx }: Props<'media.video'>) {
             </Chip>
           </Appear>
 
-          <div style={{ marginTop: 'auto' }}>
+          {(id || ctx.editing) && (
+            // El video entero, en 16:9 (antes cubría la pantalla vertical y solo
+            // se veía el centro). Queda centrado entre la etiqueta y el título.
+            <Appear
+              active={active}
+              delay={0.15}
+              y={18}
+              className={id ? 'rb-video-frame' : 'rb-video-frame is-empty'}
+              {...editable(ctx, 'youtubeUrl', 'filtro')}
+            >
+              {showVideo ? (
+                <motion.iframe
+                  ref={frame}
+                  src={`${YT_ORIGIN}/embed/${id}?${params}`}
+                  allow="autoplay; encrypted-media; fullscreen"
+                  title={title}
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  onLoad={listen}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 1.2, delay: 0.3, ease: ease.out }}
+                />
+              ) : id ? (
+                // Sin reproductor (no se pudo insertar, o la slide no está en pantalla): la portada.
+                <img src={thumbnail} alt="" />
+              ) : (
+                // Solo en el editor, sin link todavía: dónde va a ir el video.
+                <span className="rb-video-empty">
+                  <Play size={22} fill="currentColor" />
+                  Pegá el link de YouTube
+                </span>
+              )}
+              {ctx.style.filtro === 'vhs' && <div className="rb-vhs" />}
+            </Appear>
+          )}
+
+          <div style={{ marginTop: id || ctx.editing ? 0 : 'auto' }}>
             {showVideo && state.muted && (
               <motion.div
                 initial={{ opacity: 0, y: 10 }}

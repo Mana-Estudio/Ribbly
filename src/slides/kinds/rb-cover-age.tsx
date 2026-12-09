@@ -3,10 +3,10 @@ import { coverScene, type CoverData } from '../ribbly/cumple-art'
 import { withoutPhotos, type Measure, type Scene } from '../ribbly/love-art'
 import { SceneView, useSceneMeasure, type Entrance } from '../ribbly/scene-svg'
 import { createMeasure, drawScene } from '../ribbly/story-image'
+import { SmartSpot } from '../ribbly/SmartSpot'
 import { StoryShare } from '../ribbly/StoryShare'
 import { slideOfKind, Stage } from '../ribbly/ui'
 import { fill } from '../ribbly/vars'
-import { Appear } from './motion'
 import type { Props } from './shared'
 
 const ENTRANCES: Record<string, Entrance> = {
@@ -67,7 +67,7 @@ export function CoverAge({ theme, buyer, ctx }: Props<'cover.age'>) {
         entrances={ENTRANCES}
         label={`${data.title}. ${data.wish}`}
       />
-      <Appear active={active} delay={1} y={12} className="rb-le-share">
+      <SmartSpot active={active} delay={1}>
         <StoryShare
           active={active}
           label={fill(theme.shareLabel, ctx.vars) || 'Compartir en Instagram'}
@@ -86,7 +86,7 @@ export function CoverAge({ theme, buyer, ctx }: Props<'cover.age'>) {
             drawScene(buildCover(data, createMeasure(families), noPhotos), families)
           }
         />
-      </Appear>
+      </SmartSpot>
     </Stage>
   )
 }

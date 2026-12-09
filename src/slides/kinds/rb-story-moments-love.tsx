@@ -9,10 +9,11 @@ import { momentsScene, withoutPhotos, type Measure } from '../ribbly/love-art'
 import { SceneView, useSceneMeasure, type Entrance } from '../ribbly/scene-svg'
 import { momentSlots, type MomentSlot } from '../ribbly/moments'
 import { createMeasure, drawScene } from '../ribbly/story-image'
+import { SmartSpot } from '../ribbly/SmartSpot'
 import { StoryShare } from '../ribbly/StoryShare'
 import { editable, Stage, u } from '../ribbly/ui'
 import { fill } from '../ribbly/vars'
-import { Appear, spring } from './motion'
+import { spring } from './motion'
 import type { Props } from './shared'
 
 const ENTRANCES: Record<string, Entrance> = {
@@ -126,7 +127,7 @@ export function StoryMomentsGrid({ theme, buyer, ctx }: Props<'story.moments'>) 
         label={[data.kicker, data.title, data.phrase, data.days].filter(Boolean).join('. ')}
       />
 
-      <Appear active={active} delay={1.1} y={10} className="rb-lm-share">
+      <SmartSpot active={active} delay={1.1}>
         <StoryShare
           active={active}
           label={fill(theme.shareLabel, ctx.vars) || 'Compartir en Instagram'}
@@ -143,7 +144,7 @@ export function StoryMomentsGrid({ theme, buyer, ctx }: Props<'story.moments'>) 
           ].join('|')}
           draw={(families) => drawScene(build(data, createMeasure(families)), families)}
         />
-      </Appear>
+      </SmartSpot>
       {moments.length > shown.length && (
         <button
           type="button"

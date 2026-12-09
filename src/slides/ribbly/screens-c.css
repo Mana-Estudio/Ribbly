@@ -125,25 +125,25 @@
   display: block;
 }
 
-/* Centrado: a la derecha están las flechas del player. */
-.rb-le-share {
+/*
+ * El botón de compartir en Instagram (SmartSpot.tsx): arranca abajo al centro
+ * y, cuando mide la pantalla, se corre al lugar que menos tapa.
+ */
+.rb-smart-spot {
   position: absolute;
   z-index: 3;
-  left: 0;
-  right: 0;
-  bottom: calc(var(--u) * 14);
-  display: flex;
-  justify-content: center;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  transition:
+    left 0.35s ease,
+    top 0.35s ease;
 }
 
-/* 05 · Fotos */
-
-/* Abajo, a la izquierda de las flechas del player. */
-.rb-lm-share {
-  position: absolute;
-  z-index: 3;
-  right: 56px;
-  bottom: calc(var(--u) * 12);
+@media (prefers-reduced-motion: reduce) {
+  .rb-smart-spot {
+    transition: none;
+  }
 }
 
 .rb-lm-more {

@@ -3,10 +3,10 @@ import { CoupleScene } from '../ribbly/art'
 import { EDITION_PHOTO, editionScene, STORY_H, STORY_W } from '../ribbly/love-art'
 import { SceneView, useSceneMeasure, type Entrance } from '../ribbly/scene-svg'
 import { createMeasure, drawScene } from '../ribbly/story-image'
+import { SmartSpot } from '../ribbly/SmartSpot'
 import { StoryShare } from '../ribbly/StoryShare'
 import { editable, slideOfKind, Stage } from '../ribbly/ui'
 import { fill } from '../ribbly/vars'
-import { Appear } from './motion'
 import type { Props } from './shared'
 
 const ENTRANCES: Record<string, Entrance> = {
@@ -71,7 +71,7 @@ export function CoverEdition({ theme, buyer, ctx }: Props<'cover.edition'>) {
         label={`${caption}. “${wish}”${sender ? ` — ${sender}` : ''}`}
       />
 
-      <Appear active={active} delay={1.1} y={12} className="rb-le-share">
+      <SmartSpot active={active} delay={1.1}>
         <StoryShare
           active={active}
           label={fill(theme.shareLabel, ctx.vars) || 'Compartir en Instagram'}
@@ -84,7 +84,7 @@ export function CoverEdition({ theme, buyer, ctx }: Props<'cover.edition'>) {
             })
           }
         />
-      </Appear>
+      </SmartSpot>
     </Stage>
   )
 }

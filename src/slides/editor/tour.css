@@ -1,0 +1,94 @@
+/* El tutorial del maquetador (driver.js) con la marca de Ribbly. */
+
+/* El fondo oscuro: la transparencia en la capa entera (ver tour-driver.ts). */
+.driver-overlay {
+  opacity: 0.72 !important;
+}
+
+.driver-popover.ribbly-tour {
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  border-radius: 20px;
+  padding: 20px;
+  min-width: 260px;
+  max-width: min(320px, calc(100vw - 32px));
+  box-shadow: 0 18px 50px rgba(42, 36, 51, 0.28);
+}
+
+.ribbly-tour .driver-popover-title {
+  font-family: var(--font-display);
+  font-size: 19px;
+  line-height: 1.25;
+  padding-right: 28px;
+}
+
+.ribbly-tour .driver-popover-description {
+  margin-top: 6px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #4a4458;
+}
+
+.ribbly-tour .driver-popover-close-btn {
+  top: 10px;
+  right: 10px;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  color: #8a8496;
+  font-size: 20px;
+}
+
+.ribbly-tour .driver-popover-close-btn:hover,
+.ribbly-tour .driver-popover-close-btn:focus-visible {
+  color: var(--color-ink);
+  background: #f4f2f5;
+}
+
+.ribbly-tour .driver-popover-footer {
+  margin-top: 18px;
+  gap: 8px;
+}
+
+.ribbly-tour .driver-popover-progress-text {
+  font-size: 13px;
+  color: #575166;
+}
+
+/* Botones de 44 px de alto: se tocan bien con el dedo. */
+.ribbly-tour .driver-popover-footer-btn {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  text-shadow: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.ribbly-tour .driver-popover-prev-btn {
+  border: 1px solid #e3e0e6;
+  background: #fff;
+  color: var(--color-ink);
+}
+
+.ribbly-tour .driver-popover-next-btn {
+  border: 0;
+  background: var(--color-brand);
+  color: #fff;
+}
+
+.ribbly-tour .driver-popover-next-btn:hover,
+.ribbly-tour .driver-popover-next-btn:focus-visible {
+  background: var(--color-brand-dark);
+}
+
+.ribbly-tour .driver-popover-prev-btn:hover,
+.ribbly-tour .driver-popover-prev-btn:focus-visible {
+  background: #f7f5f6;
+}
+
+.ribbly-tour .driver-popover-arrow {
+  border-width: 7px;
+}

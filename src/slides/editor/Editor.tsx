@@ -1,9 +1,18 @@
 'use client'
 
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowRight, Check, CloudOff, Eye, Gift, MessageCircle, RotateCcw } from 'lucide-react'
+import {
+  ArrowRight,
+  Check,
+  CirclePlay,
+  CloudOff,
+  Eye,
+  Gift,
+  MessageCircle,
+  RotateCcw,
+} from 'lucide-react'
 import Link from 'next/link'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { z } from 'zod'
 import { formatBoxieCode } from '@/domain/boxie'
 import { Button, Nudge } from '@/ui/Button'
@@ -31,6 +40,7 @@ import { ReviewDialog } from './ReviewDialog'
 import { SchemaForm } from './SchemaForm'
 import { issuesByPath } from './schema-info'
 import { formatLongDate } from './share'
+import { startEditorTour, tourSeen, waitForPencil, type TourHandle } from './tour'
 import { useAutosave, type AutosaveStatus } from './use-autosave'
 
 export interface LockedState {
@@ -116,6 +126,35 @@ export function Editor({
   // La barra de abajo (celular) sube el botón de ayuda para que no la tape.
   const bottomBar = useRef<HTMLDivElement>(null)
   useBottomBar(bottomBar, !locked)
+
+  // El tutorial por pasos (tour.ts): solo en el maquetador, solo la primera vez.
+  const tour = useRef<TourHandle | null>(null)
+  // Si la pantalla de ahora no tiene nada para cambiar (la intro), el tutorial
+  // va antes a la portada: ahí está el lápiz que enseña (el nombre).
+  const tourScreen = modules.find((m) => m.kind === 'globals' || m.kind === 'slide')?.previewIndex
+  const showTour = async (cancelled: () => boolean = () => false) => {
+    tour.current?.destroy()
+    tour.current = null
+    if (!(await waitForPencil(1500, cancelled)) && tourScreen !== undefined) {
+      setPreviewIndex(tourScreen)
+      await waitForPencil(3000, cancelled)
+    }
+    if (cancelled()) return
+    const handle = await startEditorTour()
+    if (cancelled()) handle?.destroy()
+    else tour.current = handle
+  }
+  const showTourOnOpen = useEffectEvent((cancelled: () => boolean) => void showTour(cancelled))
+  useEffect(() => {
+    if (!inline || locked || tourSeen()) return
+    let cancelled = false
+    const timer = setTimeout(() => showTourOnOpen(() => cancelled), 900)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+      tour.current?.destroy()
+    }
+  }, [inline, locked])
 
   // Lo último que se guardó en el estado: los cambios que llegan tarde (una
   // foto que termina de subir) se suman a esto y no pisan lo escrito mientras.
@@ -340,6 +379,13 @@ export function Editor({
                         Editás directo sobre el diseño: tocá lo que tenga el lápiz, cambialo y mirá
                         cómo queda. Se guarda solo.
                       </p>
+                      <button
+                        type="button"
+                        onClick={() => void showTour()}
+                        className="mt-2 -ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-full px-1 text-sm font-semibold text-brand-dark underline-offset-2 hover:underline"
+                      >
+                        <CirclePlay className="size-4" aria-hidden /> Ver cómo se usa
+                      </button>
                       <div className="mt-4 grid gap-3">
                         <div>
                           <Label htmlFor="editor-para">
@@ -652,6 +698,7 @@ export function Editor({
                 <Button
                   variant="secondary"
                   className="min-w-0 flex-1"
+                  data-tour="vista-previa"
                   onClick={() => setOverlay({ index: previewIndex })}
                 >
                   <Eye className="size-4" aria-hidden /> Vista previa
@@ -735,7 +782,7 @@ function GiftButton({
 }) {
   const calm = useCalm()
   return (
-    <span className={cn('relative inline-flex', className)}>
+    <span className={cn('relative inline-flex', className)} data-tour="regalar">
       {ready && (
         <motion.span
           aria-hidden
@@ -766,7 +813,7 @@ function Progress({
 }) {
   const complete = missing === 0
   return (
-    <div className="mt-5">
+    <div className="mt-5" data-tour="progreso">
       <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
         <span className="font-semibold text-ink">
           <span className="relative inline-block min-w-[1ch] tabular-nums">

@@ -495,6 +495,7 @@ export function InlineWorkspace({
 
           <div
             ref={stage}
+            data-tour="pantalla"
             // isolate: los lápices quedan debajo del encabezado fijo del sitio al hacer scroll.
             className="relative isolate aspect-[9/17.5] w-full max-w-[420px] lg:h-[min(780px,calc(100dvh-13rem))] lg:w-auto"
           >
@@ -556,7 +557,10 @@ export function InlineWorkspace({
               onDone={() => setArranging(null)}
             />
           ) : (
-            <div className="mt-4 flex w-full items-center justify-between gap-2">
+            <div
+              className="mt-4 flex w-full items-center justify-between gap-2"
+              data-tour="navegar"
+            >
               <NavButton
                 label="Pantalla anterior"
                 disabled={index === 0}
@@ -592,6 +596,7 @@ export function InlineWorkspace({
             <button
               type="button"
               className="mt-3 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-ink shadow-sm ring-1 ring-neutral-200 hover:bg-neutral-50"
+              data-tour="mas-opciones"
               onClick={(e) => openAt(e.currentTarget, { path: hidden.join(',') })}
             >
               <SlidersHorizontal className="size-4" aria-hidden />
@@ -765,6 +770,9 @@ function HotspotBox({
       style={{ ...rect, boxShadow: '0 0 0 1px rgba(0,0,0,0.18)' }}
       aria-label={`Editar: ${label}`}
       title={label}
+      // El tutorial señala uno de estos (src/slides/editor/tour.ts): uno con un
+      // campo para completar, no una pieza que solo se mueve o cambia de estilo.
+      data-tour={hotspot.path ? 'lapiz' : undefined}
       onClick={(e) => {
         e.stopPropagation()
         onOpen(e.currentTarget)
@@ -1082,6 +1090,7 @@ function ScreenStyleButton({ selected, onOpen }: { selected: boolean; onOpen(el:
         selected ? 'bg-brand text-white' : 'bg-white text-brand hover:scale-105',
       )}
       aria-label="Editar: estilo de la pantalla"
+      data-tour="estilo"
       title="Estilo de la pantalla: colores, tipografía y decoración"
       onClick={(e) => {
         e.stopPropagation()

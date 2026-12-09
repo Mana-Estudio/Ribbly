@@ -1196,8 +1196,9 @@
   justify-content: center;
   gap: calc(var(--u) * 18);
   max-width: 100%;
-  padding-right: calc(var(--u) * 30);
-  padding-left: calc(var(--u) * 30);
+  /* La solapa de la derecha no queda debajo del botón de sonido. */
+  padding-right: max(calc(var(--u) * 30), 52px);
+  padding-left: max(calc(var(--u) * 30), 52px);
 }
 
 .rb-tab {

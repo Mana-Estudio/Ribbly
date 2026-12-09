@@ -309,7 +309,8 @@ function PosterBody({
             <T text={theme.nextLabel} ctx={ctx} />
           </Btn>
         </div>
-        <div style={{ height: u(46) }} />
+        {/* Aire para las flechas del player (en px: no se achican con la pantalla). */}
+        <div style={{ height: `max(${u(46)}, var(--rb-nav-clear))` }} />
       </div>
     </div>
   )

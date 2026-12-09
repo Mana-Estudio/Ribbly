@@ -33,6 +33,14 @@
   /* Un píxel del diseño. Se usa solo en los descendientes (las unidades cq de
      un contenedor no se miden contra sí mismo). */
   --u: clamp(0.62px, min(100cqw / 390, 100cqh / 760), 1.5px);
+  /*
+   * Lo que tapan los botones fijos del reproductor (player.css), en px porque
+   * no se achican con la pantalla: arriba, el sonido y el cerrar (hasta 60 px);
+   * abajo a la derecha, las flechas (98 px desde abajo, menos el aire del cuerpo).
+   * En los celulares chicos --u achica el aire de las slides y quedaban debajo.
+   */
+  --rb-top-clear: 60px;
+  --rb-nav-clear: 76px;
 
   position: absolute;
   inset: 0;
@@ -70,7 +78,7 @@
   width: 100%;
   max-width: calc(var(--u) * 470);
   margin: 0 auto;
-  padding: calc(var(--u) * 58) calc(var(--u) * 24) calc(var(--u) * 26);
+  padding: max(calc(var(--u) * 58), var(--rb-top-clear)) calc(var(--u) * 24) calc(var(--u) * 26);
 }
 
 /* Fila de botones de abajo: deja libre la esquina de las flechas del player. */
@@ -81,7 +89,8 @@
   align-items: center;
   gap: calc(var(--u) * 10);
   width: 100%;
-  padding: calc(var(--u) * 10) calc(var(--u) * 38) 0;
+  /* A los costados, al menos el ancho de las flechas (48 px), para no quedar debajo. */
+  padding: calc(var(--u) * 10) max(calc(var(--u) * 38), 52px) 0;
 }
 
 .rb-actions.is-row {

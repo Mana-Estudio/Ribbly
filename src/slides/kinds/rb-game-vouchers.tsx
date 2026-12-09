@@ -87,7 +87,10 @@ export function GameVouchers({ theme, buyer, ctx }: Props<'game.vouchers'>) {
         />
       </div>
 
-      <div className="rb-body" style={{ color: 'var(--rb-noche)', paddingTop: u(62) }}>
+      <div
+        className="rb-body"
+        style={{ color: 'var(--rb-noche)', paddingTop: `max(${u(62)}, var(--rb-top-clear))` }}
+      >
         <Appear active={active} y={-16} className="rb-band">
           <T text={theme.title} ctx={ctx} />
         </Appear>

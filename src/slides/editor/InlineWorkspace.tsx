@@ -439,7 +439,16 @@ export function InlineWorkspace({
   // Los ejes del lápiz de la pantalla: los de toda la pantalla y los de
   // piezas que no se ven ahora (la carta, con el sobre cerrado).
   const anchored = new Set(hotspots.flatMap((h) => h.styles))
-  const screenAxes = axes.filter((a) => !anchored.has(a.key))
+  // Con el globo abierto, sus ejes quedan fijos: elegir un papel abre la carta
+  // (su pieza aparece) y el grupo no tiene que desaparecer mientras se elige.
+  const [screenKeys, setScreenKeys] = useState<string[] | null>(null)
+  if (open?.screen && !screenKeys) {
+    setScreenKeys(axes.filter((a) => !anchored.has(a.key)).map((a) => a.key))
+  } else if (!open?.screen && screenKeys) setScreenKeys(null)
+  const screenAxes =
+    open?.screen && screenKeys
+      ? axes.filter((a) => screenKeys.includes(a.key))
+      : axes.filter((a) => !anchored.has(a.key))
 
   // "Sorprendeme": una combinación al azar entre las que ofrece el globo.
   const shuffle = (list: OfferedAxis[]) =>

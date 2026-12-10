@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Emoji, EmojiText } from '@/ui/Icon'
 import { useCue, useSound } from '../player/use-sound'
 import { Bokeh, Burst, Confetti, ROSE, Rays } from '../ribbly/art'
+import { filledWithChoice } from '../ribbly/choice'
 import { Btn, Chip, editable, Stage, T, TapMark, u } from '../ribbly/ui'
 import { ease, spring } from './motion'
 import type { Props } from './shared'
@@ -45,7 +46,11 @@ export function GameSlots({ theme, buyer, ctx }: Props<'game.slots'>) {
 
   const mine = buyer.prizes.filter((p) => p.trim())
   const prizes = mine.length ? mine : theme.suggestions.filter((p) => p.trim())
-  const prize = prizes[Math.min(buyer.winner, prizes.length) - 1] ?? prizes[0] ?? ''
+  // El que sale se busca por su número en la lista del comprador (ribbly/choice.ts).
+  const chosen = mine.length
+    ? filledWithChoice(buyer.prizes, buyer.winner, (p) => !!p.trim()).chosen
+    : Math.min(buyer.winner, prizes.length) - 1
+  const prize = prizes[chosen] ?? prizes[0] ?? ''
 
   const spin = () => {
     if (phase !== 'ready') return

@@ -101,6 +101,14 @@ export function StoryCard({ theme, buyer, ctx }: Props<'story.card'>) {
   const [saving, setSaving] = useState(false)
   // Si se va de la pantalla, la tarjeta vuelve a su sobre.
   if (!active && open) setOpen(false)
+  // En el editor, elegir un papel abre la carta y elegir un sticker la vuelve
+  // al sobre: el papel solo se ve abierta y el sticker solo cerrada, y si no,
+  // el cambio parecía no hacer nada.
+  const [shown, setShown] = useState({ papel: ctx.style.papel, sello: ctx.style.sello })
+  if (shown.papel !== ctx.style.papel || shown.sello !== ctx.style.sello) {
+    setShown({ papel: ctx.style.papel, sello: ctx.style.sello })
+    if (ctx.editing && active) setOpen(shown.papel !== ctx.style.papel)
+  }
 
   const play = useSound()
   const openCard = () => {

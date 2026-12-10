@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { EmojiText, Icon } from '@/ui/Icon'
 import { SoundCue, useSound } from '../player/use-sound'
 import { Balloon, Bokeh, Burst, Confetti, Heart, Rays, ROSE } from '../ribbly/art'
+import { filledWithChoice } from '../ribbly/choice'
 import { useRbPalette } from '../ribbly/look'
 import { Btn, Chip, editable, Stage, Steps, T, TapMark, u, useStored } from '../ribbly/ui'
 import { fill } from '../ribbly/vars'
@@ -61,13 +62,18 @@ export function GameQuiz({ theme, buyer, ctx }: Props<'game.quiz'>) {
     ctx.style.tarjetas && ctx.style.tarjetas !== 'original' ? ctx.style.tarjetas : undefined
   const LETTER_COLORS = look.letters
   const active = ctx.active
+  // La correcta se busca por su número en la lista del comprador, no en la de
+  // las cargadas (ribbly/choice.ts). Si eligió un casillero vacío, queda la
+  // última cargada, como antes.
   const usable = (list: typeof theme.examples) =>
-    list.filter((q) => q.question.trim() && q.options.filter((o) => o.trim()).length >= 2)
+    list.flatMap((q) => {
+      const { items: options, chosen } = filledWithChoice(q.options, q.correct, (o) => !!o.trim())
+      return q.question.trim() && options.length >= 2
+        ? [{ ...q, options, correct: chosen >= 0 ? chosen : options.length - 1 }]
+        : []
+    })
   const mine = usable(buyer.questions)
-  const questions = (mine.length ? mine : usable(theme.examples)).map((q) => {
-    const options = q.options.filter((o) => o.trim())
-    return { ...q, options, correct: Math.min(q.correct, options.length) - 1 }
-  })
+  const questions = mine.length ? mine : usable(theme.examples)
   const total = questions.length
   const prize = buyer.prize.trim() || fill(theme.defaultPrize, ctx.vars)
 

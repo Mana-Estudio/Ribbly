@@ -11,6 +11,11 @@ export type SaveResult = { ok: true; savedAt: string } | { ok: false; error: str
 export type UploadResult =
   { ok: true; photo: BuyerPhoto; url: string } | { ok: false; error: string }
 
+export interface UploadOptions {
+  /** La foto que reemplaza la nueva («Cambiar»): no ocupa lugar en el tope del plan. */
+  replacing?: string
+}
+
 export type PasswordResult = { ok: true; hasPassword: boolean } | { ok: false; error: string }
 
 export type LockResult =

@@ -15,6 +15,8 @@ import { rateLimit } from '@/server/rate-limit'
 
 const reply = (body: UploadResult, status: number) => NextResponse.json(body, { status })
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 /** La cookie es SameSite=Lax (no viaja en un POST de otro sitio); igual se exige el mismo origen. */
 function sameOrigin(request: Request): boolean {
   const origin = request.headers.get('origin')
@@ -40,11 +42,14 @@ export async function POST(request: Request) {
   const file = form?.get('file')
   if (!(file instanceof Blob)) return reply({ ok: false, error: 'Falta la foto.' }, 400)
 
+  const replacing = form?.get('replacing')
   try {
-    const result = await uploadPhoto(session, file, {
-      width: Number(form?.get('width')),
-      height: Number(form?.get('height')),
-    })
+    const result = await uploadPhoto(
+      session,
+      file,
+      { width: Number(form?.get('width')), height: Number(form?.get('height')) },
+      { replacing: typeof replacing === 'string' && UUID.test(replacing) ? replacing : undefined },
+    )
     return reply(result, result.ok ? 200 : 400)
   } catch (error) {
     log.error('No se pudo subir la foto', error, { boxieId: session.boxieId })

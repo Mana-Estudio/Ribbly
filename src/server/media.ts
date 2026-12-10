@@ -74,25 +74,33 @@ export async function signedMediaUrls(
   return urls
 }
 
-/**
- * Borra las fotos que ya no usa el contenido (las que se reemplazaron). Se
- * llama al bloquear: después de eso el contenido no cambia más.
- */
-export async function pruneUnusedMedia(boxieId: string, keep: string[]): Promise<number> {
-  const rows = unwrap(
+export interface BoxieMediaRow {
+  id: string
+  path: string
+  created_at: string
+}
+
+/** Todas las fotos registradas de una Ribbly (las que usa y las reemplazadas). */
+export async function listBoxieMedia(boxieId: string): Promise<BoxieMediaRow[]> {
+  return unwrap(
     await serviceDb()
       .from('media_assets')
-      .select('id, path')
+      .select('id, path, created_at')
       .eq('owner_type', 'boxie')
       .eq('owner_id', boxieId),
     'fotos de la Ribbly',
   )
-  const unused = rows.filter((r) => !keep.includes(r.id))
-  if (unused.length === 0) return 0
+}
 
+/** Borra fotos de Storage y su registro. Devuelve cuántas borró. */
+export async function removeBoxieMedia(
+  boxieId: string,
+  rows: readonly Pick<BoxieMediaRow, 'id' | 'path'>[],
+): Promise<number> {
+  if (rows.length === 0) return 0
   const { error } = await serviceDb()
     .storage.from(BOXIE_MEDIA_BUCKET)
-    .remove(unused.map((r) => r.path))
+    .remove(rows.map((r) => r.path))
   if (error) {
     log.warn('No se pudieron borrar fotos sin usar', { boxieId, error: error.message })
     return 0
@@ -103,10 +111,22 @@ export async function pruneUnusedMedia(boxieId: string, keep: string[]): Promise
       .delete()
       .in(
         'id',
-        unused.map((r) => r.id),
+        rows.map((r) => r.id),
       )
       .select('id'),
     'borrar fotos sin usar',
   )
-  return unused.length
+  return rows.length
+}
+
+/**
+ * Borra las fotos que ya no usa el contenido (las que se reemplazaron). Se
+ * llama al bloquear: después de eso el contenido no cambia más.
+ */
+export async function pruneUnusedMedia(boxieId: string, keep: string[]): Promise<number> {
+  const rows = await listBoxieMedia(boxieId)
+  return removeBoxieMedia(
+    boxieId,
+    rows.filter((r) => !keep.includes(r.id)),
+  )
 }

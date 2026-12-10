@@ -1,6 +1,7 @@
 import 'server-only'
 import { randomUUID } from 'node:crypto'
 import { editorAvailability, type EditorAvailability } from '@/domain/boxie'
+import { overPhotoLimitMessage, photoLimitMessage, photoQuota } from '@/domain/photo-quota'
 import {
   collectAssetIds,
   missingForLock,
@@ -15,6 +16,7 @@ import {
   type LockResult,
   type PasswordResult,
   type SaveResult,
+  type UploadOptions,
   type UploadResult,
 } from '@/slides/editor/contract'
 import { applyPlan, planOfOrder } from './boxie-plan'
@@ -30,8 +32,10 @@ import { toLifecycle } from './mappers'
 import {
   BOXIE_MEDIA_BUCKET,
   boxiePhotoPath,
+  listBoxieMedia,
   MAX_PHOTO_BYTES,
   pruneUnusedMedia,
+  removeBoxieMedia,
   signedMediaUrls,
   sniffImage,
 } from './media'
@@ -246,10 +250,16 @@ export async function saveDraft(session: EditorSession, input: unknown): Promise
 
 // ── Fotos ───────────────────────────────────────────────────────────────────
 
+/** Tope de fotos de la Ribbly: el de su plan, sin pasar el de la base. */
+function maxPhotosOf(plan: { limits: { maxPhotos: number } } | null): number {
+  return Math.min(plan?.limits.maxPhotos ?? MAX_PHOTOS_PER_BOXIE, MAX_PHOTOS_PER_BOXIE)
+}
+
 export async function uploadPhoto(
   session: EditorSession,
   file: Blob,
   size: { width: number; height: number },
+  options: UploadOptions = {},
 ): Promise<UploadResult> {
   const guard = await editableBoxie(session)
   if (!guard.ok) return guard
@@ -262,22 +272,25 @@ export async function uploadPhoto(
   const mime = sniffImage(bytes)
   if (!mime) return { ok: false, error: 'Ese archivo no es una foto JPG, PNG o WebP.' }
 
-  const [{ count }, { plan }] = await Promise.all([
-    serviceDb()
-      .from('media_assets')
-      .select('id', { count: 'exact', head: true })
-      .eq('owner_type', 'boxie')
-      .eq('owner_id', boxie.id),
+  // Cuentan las fotos que usa el borrador, no todas las que se subieron alguna
+  // vez: las reemplazadas o quitadas no ocupan lugar (domain/photo-quota.ts).
+  const [stored, content, { plan }] = await Promise.all([
+    listBoxieMedia(boxie.id),
+    storedContent(boxie),
     planOfOrder(boxie.order_id),
   ])
-  const maxPhotos = Math.min(plan?.limits.maxPhotos ?? MAX_PHOTOS_PER_BOXIE, MAX_PHOTOS_PER_BOXIE)
-  if ((count ?? 0) >= maxPhotos) {
-    return {
-      ok: false,
-      error: plan
-        ? `Tu plan ${plan.name} permite hasta ${maxPhotos} fotos.`
-        : 'Llegaste al máximo de fotos de esta Ribbly.',
-    }
+  const { counted, stale } = photoQuota(
+    stored.map((row) => ({ ...row, createdAt: row.created_at })),
+    collectAssetIds(content),
+    { now: new Date(), replacing: options.replacing },
+  )
+  // Las viejas sin usar se borran ya: si no, tras muchos cambios se llega al tope de la base.
+  await removeBoxieMedia(boxie.id, stale).catch((error) =>
+    log.warn('No se pudieron borrar fotos reemplazadas', { boxieId: boxie.id, error }),
+  )
+  const maxPhotos = maxPhotosOf(plan)
+  if (counted.length >= maxPhotos) {
+    return { ok: false, error: photoLimitMessage(plan?.name ?? null, maxPhotos) }
   }
 
   const assetId = randomUUID()
@@ -358,7 +371,7 @@ export async function lockForGifting(session: EditorSession): Promise<LockResult
   if (!guard.ok) return guard
   const { boxie } = guard
 
-  const { config } = await boxieConfig(boxie)
+  const { config, plan } = await boxieConfig(boxie)
   const parsed = parseBuyerContent(config, await storedContent(boxie))
   if (!parsed.success) {
     return {
@@ -371,6 +384,14 @@ export async function lockForGifting(session: EditorSession): Promise<LockResult
     return { ok: false, error: 'Todavía falta completar algunas cosas.', missing }
   }
   const photos = collectAssetIds(parsed.data)
+  // El tope se controla al subir; esto ataja lo que se coló (dos subidas a la vez, un pedido armado a mano).
+  const maxPhotos = maxPhotosOf(plan)
+  if (photos.length > maxPhotos) {
+    return {
+      ok: false,
+      error: overPhotoLimitMessage(plan?.name ?? null, maxPhotos, photos.length),
+    }
+  }
   const available = await signedMediaUrls(boxie.id, 60, photos)
   if (Object.keys(available).length !== photos.length) {
     return { ok: false, error: 'Alguna de las fotos no está disponible. Volvé a subirla.' }

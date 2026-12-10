@@ -1,5 +1,11 @@
 import type { CompressedImage } from './compress-image'
-import type { LockResult, PasswordResult, SaveResult, UploadResult } from './contract'
+import type {
+  LockResult,
+  PasswordResult,
+  SaveResult,
+  UploadOptions,
+  UploadResult,
+} from './contract'
 import type { EditorDraft } from './draft'
 
 export * from './contract'
@@ -11,7 +17,11 @@ export * from './contract'
  */
 export interface EditorBackend {
   save(draft: EditorDraft): Promise<SaveResult>
-  uploadPhoto(image: CompressedImage, onProgress: (fraction: number) => void): Promise<UploadResult>
+  uploadPhoto(
+    image: CompressedImage,
+    onProgress: (fraction: number) => void,
+    options?: UploadOptions,
+  ): Promise<UploadResult>
   setPassword(password: string | null): Promise<PasswordResult>
   lock(): Promise<LockResult>
 }

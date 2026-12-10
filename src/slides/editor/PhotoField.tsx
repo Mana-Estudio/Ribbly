@@ -14,11 +14,15 @@ import {
   LIGHT_PHOTO,
   type CompressedImage,
 } from './compress-image'
-import type { UploadResult } from './contract'
+import type { UploadOptions, UploadResult } from './contract'
 
 /** Cómo se suben y se muestran las fotos: el editor real las manda al servidor, el de prueba las guarda en el navegador. */
 export interface MediaAdapter {
-  upload(image: CompressedImage, onProgress: (fraction: number) => void): Promise<UploadResult>
+  upload(
+    image: CompressedImage,
+    onProgress: (fraction: number) => void,
+    options?: UploadOptions,
+  ): Promise<UploadResult>
   resolve(ref: BuyerPhoto | null | undefined): string | undefined
   /** Fotos más livianas (el modo prueba las guarda en el navegador). */
   light?: boolean
@@ -56,8 +60,11 @@ export function PhotoField({ id, value, onChange, media, disabled, describedBy }
     try {
       const image = await compressImage(file, media.light ? LIGHT_PHOTO : FULL_PHOTO)
       setPhase({ step: 'uploading', progress: 0 })
-      const result = await media.upload(image, (progress) =>
-        setPhase({ step: 'uploading', progress }),
+      // Al cambiar una foto, la vieja no cuenta para el tope del plan.
+      const result = await media.upload(
+        image,
+        (progress) => setPhase({ step: 'uploading', progress }),
+        { replacing: value?.assetId },
       )
       if (result.ok) onChange(result.photo)
       else setError(result.error)

@@ -28,11 +28,12 @@ export function LiveEditor(props: LiveEditorProps) {
     save: (draft) => saveDraftAction(draft),
     setPassword: (password) => setGiftPasswordAction(password),
     lock: () => lockBoxieAction(),
-    async uploadPhoto(image, onProgress) {
+    async uploadPhoto(image, onProgress, options) {
       const form = new FormData()
       form.append('file', image.blob, image.type === 'image/webp' ? 'foto.webp' : 'foto.jpg')
       form.append('width', String(image.width))
       form.append('height', String(image.height))
+      if (options?.replacing) form.append('replacing', options.replacing)
       try {
         const { status, json } = await uploadWithProgress<UploadResult>(
           '/editor/foto',

@@ -179,8 +179,8 @@ export function Editor({
   }, [prefilled, schedule])
 
   const mediaAdapter: MediaAdapter = {
-    async upload(image, onProgress) {
-      const result = await backend.uploadPhoto(image, onProgress)
+    async upload(image, onProgress, options) {
+      const result = await backend.uploadPhoto(image, onProgress, options)
       if (result.ok) setMedia((m) => ({ ...m, [result.photo.assetId]: result.url }))
       return result
     },

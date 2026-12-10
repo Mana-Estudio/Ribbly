@@ -35,5 +35,6 @@ Thumbs.db
 
 .cache/
 
-# herramientas locales
-.claude/
+# herramientas locales (las skills del proyecto sí se versionan)
+.claude/*
+!.claude/skills/

@@ -41,3 +41,8 @@ alertas automáticas). Formato: zona · cómo se verifica · severidad si vuelve
 - **R8 · Clases armadas con template string** · zona: cualquier `.ts`/`.tsx`
   - Que no se pierda el espacio entre clases (ya pasó: `rb-video-frameis-empty`). Alerta
     automática `?` sobre las líneas agregadas; confirmar leyendo esa línea · P2.
+- **R9 · Control nuevo en las slides o el reproductor** · zona: `src/slides/{kinds,ribbly,player}/`
+  - Área táctil de 44 px aunque se dibuje más chico: usar `.rb-btn` o sumar su clase a la regla
+    de `::before` de `src/slides/ribbly/ribbly.css` (`player.css` para el reproductor; ahí crece
+    solo hacia afuera para no robarle toques a la slide). Medir con `medir.js`, que cuenta el
+    `::before`; `tactilesChicos` de 24–43 px = P2, menos de 24 = P1 (QA-002 a QA-005).

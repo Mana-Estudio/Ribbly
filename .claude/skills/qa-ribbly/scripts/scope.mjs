@@ -134,6 +134,7 @@ const REGRESSIONS = {
   ],
   R7: [/\.tsx$/],
   R8: [/\.tsx?$/],
+  R9: [/^src\/slides\/(kinds|ribbly|player)\/.*\.(tsx|css)$/],
 }
 
 const isTest = (f) => /(^tests\/|\.test\.tsx?$|\.spec\.ts$)/.test(f)

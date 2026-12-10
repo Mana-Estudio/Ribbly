@@ -253,6 +253,35 @@
   transition: background-color 0.2s;
 }
 
+/*
+ * Área táctil de 44 px sin agrandar el círculo (cerrar mide 35 y las flechas 36). Crece solo
+ * hacia afuera: las flechas, hacia el borde derecho y hacia abajo (la de arriba llena justo los
+ * 8 px que la separan de la otra); cerrar, hacia arriba y a la derecha. Así no le roba toques al
+ * contenido de la slide que queda a su izquierda o arriba.
+ */
+.bx-nav-hint button {
+  position: relative;
+}
+
+.bx-close::before,
+.bx-nav-hint button::before {
+  content: '';
+  position: absolute;
+  inset: 0 -8px -8px 0;
+}
+
+.bx-close::before {
+  inset: -9px -9px 0 0;
+}
+
+/* Sonido (30 px): crece 14 hacia arriba y 7 a cada costado; al lado de cerrar quedan 7 px,
+   justo lo que ocupa. Hacia abajo no, que ahí empieza la slide. */
+.bx-sound::before {
+  content: '';
+  position: absolute;
+  inset: -14px -7px 0 -7px;
+}
+
 .bx-nav-hint button:hover:not(:disabled) {
   background: rgba(0, 0, 0, 0.45);
 }

@@ -43,18 +43,19 @@ export function ExamplePlayer({
           <span className="hidden min-w-0 flex-1 truncate text-neutral-600 sm:inline">
             {recipient ? `Así se vería el regalo de ${recipient}` : `Regalo ${name} de ejemplo`}
           </span>
+          {/* before: área táctil de 44 px sin agrandar la píldora (los botones miden 40). */}
           <ButtonLink
             href={`/ejemplo/${slug}/personalizar`}
             variant="ghost"
             size="sm"
-            className="h-10 flex-1 sm:flex-none"
+            className="relative h-10 flex-1 before:absolute before:inset-x-0 before:-inset-y-0.5 sm:flex-none"
           >
             <Wand2 className="size-4" aria-hidden /> Personalizar
           </ButtonLink>
           <ButtonLink
             href={`/checkout?tematica=${slug}${para}` as Route}
             size="sm"
-            className="h-10 flex-1 sm:flex-none"
+            className="relative h-10 flex-1 before:absolute before:inset-x-0 before:-inset-y-0.5 sm:flex-none"
           >
             <Gift className="size-4" aria-hidden /> Quiero la mía
           </ButtonLink>

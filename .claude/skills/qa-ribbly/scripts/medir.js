@@ -101,9 +101,25 @@
           `${name(el)} ${el.scrollWidth}x${el.scrollHeight}>${el.clientWidth}x${el.clientHeight}`,
       )
 
-    const small = targets.filter((el) => {
+    // Área táctil real: la caja del control o, si es mayor, la de un ::before/::after absoluto
+    // que la agranda sin cambiar el dibujo (así se resolvieron QA-002 a QA-004).
+    const hit = (el) => {
       const r = el.getBoundingClientRect()
-      return r.width < 44 || r.height < 44
+      let w = r.width
+      let h = r.height
+      if (getComputedStyle(el).position !== 'static')
+        for (const p of ['::before', '::after']) {
+          const s = getComputedStyle(el, p)
+          if (s.position !== 'absolute' || ['none', 'normal'].includes(s.content)) continue
+          const px = (v) => parseFloat(v) || 0
+          w = Math.max(w, r.width - px(s.left) - px(s.right))
+          h = Math.max(h, r.height - px(s.top) - px(s.bottom))
+        }
+      return { w: Math.round(w), h: Math.round(h) }
+    }
+    const small = targets.filter((el) => {
+      const { w, h } = hit(el)
+      return w < 44 || h < 44
     })
 
     const covered = []
@@ -152,8 +168,8 @@
       tactilesChicos: {
         total: small.length,
         ej: small.slice(0, MAX).map((el) => {
-          const r = el.getBoundingClientRect()
-          return `${name(el)} ${Math.round(r.width)}x${Math.round(r.height)}`
+          const { w, h } = hit(el)
+          return `${name(el)} ${w}x${h}`
         }),
       },
       tapados: covered,

@@ -221,6 +221,26 @@
   cursor: default;
 }
 
+/*
+ * Área táctil de 44 px como mínimo sin cambiar el dibujo: los controles de las slides escalan
+ * con --u y en celulares chicos quedaban por debajo (botones de 39 px, solapas de la cartelera
+ * de 25, «Compartir en Instagram» de 33). Un recuadro invisible centrado los lleva a 44 en el
+ * lado que falta; si el control ya mide más, el recuadro no lo agranda (min con 0).
+ */
+.rb-btn::before,
+.rb-tab::before,
+.rb-ig-share::before,
+.rb-ctl::before {
+  content: '';
+  position: absolute;
+  inset: min(0px, calc((100% - 44px) / 2));
+}
+
+.rb-ig-share,
+.rb-ctl {
+  position: relative;
+}
+
 .rb-btn.is-wide {
   width: 100%;
   max-width: calc(var(--u) * 250);

@@ -28,6 +28,8 @@ import { youtubeId } from '../fields'
 import { startMusic } from './music'
 import { playSound, themeSounds } from './sound'
 import { SoundProvider, useMuted } from './use-sound'
+import { salvageContent } from '../salvage'
+import { SlideGuard } from './SlideGuard'
 import { useSwipe } from './use-swipe'
 import './player.css'
 
@@ -309,7 +311,13 @@ export function Player({
               )}
               <SlideStyleContext.Provider value={style}>
                 <SoundProvider enabled={sounds}>
-                  <SlideBody slide={slideConfig} buyer={data.content[slideConfig.key]} ctx={ctx} />
+                  <SlideGuard kind={slideConfig.kind} watch={data.content[slideConfig.key]}>
+                    <SlideBody
+                      slide={slideConfig}
+                      buyer={data.content[slideConfig.key]}
+                      ctx={ctx}
+                    />
+                  </SlideGuard>
                 </SoundProvider>
               </SlideStyleContext.Provider>
             </SlideFrame>
@@ -430,9 +438,8 @@ export function SlideBody({
     ctx: SlideContext
   }) => ReactNode
   const definition = slideDefinitions[slide.kind]
-  const buyerProps = definition.buyerSchema
-    ? (definition.buyerSchema.safeParse(buyer ?? {}).data ?? {})
-    : {}
+  // Un dato fuera de regla no deja la slide sin contenido (se rompía al leer sus listas).
+  const buyerProps = definition.buyerSchema ? salvageContent(definition.buyerSchema, buyer) : {}
   return <Component theme={slide.props} buyer={buyerProps} ctx={ctx} />
 }
 

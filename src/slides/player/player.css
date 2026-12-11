@@ -326,6 +326,25 @@
   z-index: 10;
 }
 
+/* Una slide que no se pudo dibujar (SlideGuard.tsx). */
+.bx-slide-error {
+  margin: auto 28px;
+  padding: 22px 20px;
+  border-radius: 20px;
+  background: #fff;
+  color: #6b6272;
+  font-size: 15px;
+  line-height: 1.4;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+}
+
+.bx-slide-error-title {
+  margin-bottom: 6px;
+  color: #2a2433;
+  font-size: 17px;
+  font-weight: 700;
+}
+
 /* El degradé se mueve con GradientDrift (effects.tsx), en el compositor. */
 .bx-bg-intro {
   background: #fdf2f3;

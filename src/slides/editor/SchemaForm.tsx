@@ -1,7 +1,7 @@
 'use client'
 
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowDown, ArrowUp, ChevronDown, Plus, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, ChevronDown, Plus, X } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { z } from 'zod'
 import { cn } from '@/ui/cn'
@@ -18,6 +18,7 @@ import {
 } from '../fields'
 import { markupToRich, richToMarkup, type RichText } from '../rich-text'
 import { getIn, moveItem, setIn, type Path } from './draft'
+import { chosenAfterMove, chosenAfterRemove, cleanNumber } from './form-values'
 import { PhotoField, type MediaAdapter } from './PhotoField'
 import { defaultFor, lengthLimits, numberLimits } from './schema-info'
 
@@ -347,8 +348,15 @@ function FieldFor({ schema, path, ctx }: { schema: AnySchema; path: Path; ctx: C
         </div>
       )
 
+    // Lo dibuja su lista (ListField, `meta.choice`): un círculo por ítem.
+    case 'choice':
+      return null
+
     case 'number': {
       const { min, max, int } = numberLimits(schema)
+      // Nunca un valor fuera de regla: invalidaba la slide entera (el
+      // servidor no guardaba nada más) y la pantalla se rompía.
+      const clean = (raw: string) => cleanNumber(raw, { min, max, int }, value)
       return shell(
         <Input
           id={id}
@@ -359,7 +367,7 @@ function FieldFor({ schema, path, ctx }: { schema: AnySchema; path: Path; ctx: C
           step={int ? 1 : 'any'}
           value={typeof value === 'number' ? value : ''}
           disabled={ctx.disabled}
-          onChange={(e) => set(e.target.value === '' ? undefined : Number(e.target.value))}
+          onChange={(e) => set(clean(e.target.value))}
           className="w-32"
         />,
       )
@@ -519,7 +527,12 @@ function useItemKeys(length: number) {
   }
   return {
     keys: state.keys,
-    add: () => setState((s) => ({ keys: [...s.keys, `i${s.next}`], next: s.next + 1 })),
+    /** Agrega un ítem y devuelve su clave. */
+    add: () => {
+      const key = `i${state.next}`
+      setState((s) => ({ keys: [...s.keys, key], next: Math.max(s.next, state.next) + 1 }))
+      return key
+    },
     remove: (i: number) => setState((s) => ({ ...s, keys: s.keys.filter((_, j) => j !== i) })),
     move: (from: number, to: number) =>
       setState((s) => ({ ...s, keys: moveItem(s.keys, from, to) })),
@@ -541,6 +554,9 @@ function ListField({
   const raw = getIn(ctx.root, path)
   const items = Array.isArray(raw) ? raw : []
   const keys = useItemKeys(items.length)
+  // Listas plegables: una pregunta abierta a la vez (con varias, arrancan
+  // cerradas y se ve el resumen de todas).
+  const [open, setOpen] = useState<string | null>(() => (items.length === 1 ? 'i0' : null))
   if (!element) return null
   const { min = 0, max } = lengthLimits(schema)
   const elementMeta = getFieldMeta(element)
@@ -549,26 +565,178 @@ function ListField({
     (meta.itemLabel ?? `${elementMeta?.label ?? 'Ítem'} {n}`).replace('{n}', String(i + 1))
   const id = idOf(ctx, path)
   const error = ctx.errors[path.join('.')]
-  const set = (next: unknown[]) => ctx.set(path, next)
   const canAdd = max === undefined || items.length < max
   const canRemove = items.length > min
+  const reorder = meta.reorder !== false
+  const collapsible = !!meta.collapsible && !!elementShape
   const noun = (elementMeta?.label ?? 'ítem').toLowerCase()
 
+  // El elegido (la correcta de la trivia, el premio que sale) vive en un campo
+  // hermano, como número desde 1: al quitar o mover ítems se corrige, así
+  // sigue marcado el mismo (antes, quitar la opción 1 corría la correcta).
+  const choice = meta.choice
+  const parentPath = path.slice(0, -1)
+  const listKey = path[path.length - 1]!
+  const parent = getIn(ctx.root, parentPath)
+  const chosenRaw = isRecord(parent) && choice ? parent[choice.field] : undefined
+  const chosen = typeof chosenRaw === 'number' ? chosenRaw - 1 : -1
+  const filled = (item: unknown) => typeof item === 'string' && item.trim() !== ''
+
+  const update = (next: unknown[], nextChosen: number) => {
+    if (!choice || chosen < 0 || !isRecord(parent)) return ctx.set(path, next)
+    ctx.set(parentPath, { ...parent, [listKey]: next, [choice.field]: nextChosen + 1 })
+  }
   const move = (from: number, to: number) => {
     keys.move(from, to)
-    set(moveItem(items, from, to))
+    update(moveItem(items, from, to), chosenAfterMove(chosen, from, to, items.length))
   }
   const remove = (i: number) => {
     keys.remove(i)
-    set(items.filter((_, j) => j !== i))
+    update(
+      items.filter((_, j) => j !== i),
+      chosenAfterRemove(chosen, i, items.length - 1),
+    )
   }
   const add = () => {
-    keys.add()
-    set([...items, defaultFor(element)])
+    const key = keys.add()
+    if (collapsible) setOpen(key)
+    ctx.set(path, [...items, defaultFor(element)])
   }
 
+  const chosenMissing = !!choice && items.some(filled) && (chosen < 0 || !filled(items[chosen]))
+
+  const list = (
+    <ol className={cn('relative', elementShape ? 'space-y-3' : 'space-y-2')}>
+      <AnimatePresence initial={false} mode="popLayout">
+        {items.map((item, i) => {
+          const key = keys.keys[i] ?? `i${i}`
+          const controls = (
+            <ItemControls
+              label={itemLabel(i)}
+              disabled={ctx.disabled}
+              onUp={reorder && i > 0 ? () => move(i, i - 1) : undefined}
+              onDown={reorder && i < items.length - 1 ? () => move(i, i + 1) : undefined}
+              onRemove={canRemove ? () => remove(i) : undefined}
+              reorder={reorder}
+            />
+          )
+          const motionProps = {
+            layout: 'position' as const,
+            initial: { opacity: 0, y: -10, scale: 0.97 },
+            animate: { opacity: 1, y: 0, scale: 1 },
+            exit: { opacity: 0, scale: 0.94, transition: { duration: 0.18 } },
+            transition: spring.soft,
+          }
+          if (elementShape) {
+            const isOpen = !collapsible || open === key
+            const bodyId = `${idOf(ctx, [...path, i])}-campos`
+            return (
+              <motion.li
+                key={key}
+                {...motionProps}
+                className="rounded-2xl border border-neutral-200 bg-neutral-50/60 p-4"
+              >
+                <div className={cn('flex items-center justify-between gap-2', isOpen && 'mb-3')}>
+                  {collapsible ? (
+                    <button
+                      type="button"
+                      aria-expanded={isOpen}
+                      aria-controls={bodyId}
+                      onClick={() => setOpen(isOpen ? null : key)}
+                      className="-my-2 -ml-2 flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl px-2 text-left"
+                    >
+                      <motion.span
+                        animate={{ rotate: isOpen ? 180 : 0 }}
+                        transition={spring.snappy}
+                        className="shrink-0 text-neutral-400"
+                      >
+                        <ChevronDown className="size-4" aria-hidden />
+                      </motion.span>
+                      <span className="min-w-0">
+                        <span className="block text-sm font-semibold text-ink">{itemLabel(i)}</span>
+                        {!isOpen && (
+                          <span className="block truncate text-xs text-neutral-500">
+                            {itemSummary(item) || 'Sin escribir'}
+                          </span>
+                        )}
+                      </span>
+                    </button>
+                  ) : (
+                    <span className="text-sm font-semibold text-ink">{itemLabel(i)}</span>
+                  )}
+                  {controls}
+                </div>
+                {collapsible ? (
+                  <Collapse open={isOpen} id={bodyId}>
+                    {isOpen && <Fields shape={elementShape} path={[...path, i]} ctx={ctx} />}
+                  </Collapse>
+                ) : (
+                  <Fields shape={elementShape} path={[...path, i]} ctx={ctx} />
+                )}
+              </motion.li>
+            )
+          }
+          const itemPath = [...path, i]
+          const itemId = idOf(ctx, itemPath)
+          const itemError = ctx.errors[itemPath.join('.')]
+          const { max: itemMax } = lengthLimits(element)
+          const isChosen = i === chosen
+          return (
+            <motion.li key={key} {...motionProps}>
+              <div className="flex items-center gap-2">
+                {choice ? (
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={isChosen}
+                    aria-label={`${choice.label}: ${itemLabel(i)}`}
+                    disabled={ctx.disabled || (!isChosen && !filled(item))}
+                    onClick={() => ctx.set([...parentPath, choice.field], i + 1)}
+                    className="-ml-2 grid size-11 shrink-0 place-items-center rounded-full disabled:opacity-35"
+                  >
+                    <span
+                      className={cn(
+                        'grid size-7 place-items-center rounded-full border-2 transition-colors',
+                        isChosen
+                          ? 'border-brand bg-brand text-white'
+                          : 'border-neutral-300 bg-white text-transparent',
+                      )}
+                    >
+                      <Check className="size-4" strokeWidth={3} aria-hidden />
+                    </span>
+                  </button>
+                ) : (
+                  <span
+                    className="w-6 shrink-0 text-right text-xs font-bold text-neutral-400 tabular-nums"
+                    aria-hidden
+                  >
+                    {i + 1}
+                  </span>
+                )}
+                <Input
+                  id={itemId}
+                  aria-label={itemLabel(i)}
+                  value={typeof item === 'string' ? item : ''}
+                  maxLength={itemMax}
+                  disabled={ctx.disabled}
+                  aria-invalid={itemError ? true : undefined}
+                  onChange={(e) => ctx.set(itemPath, e.target.value)}
+                  className={cn('py-2.5', isChosen && 'border-brand/60')}
+                />
+                {controls}
+              </div>
+              <FieldMessage error={itemError} className="ml-8" />
+            </motion.li>
+          )
+        })}
+      </AnimatePresence>
+    </ol>
+  )
+
   return (
-    <fieldset aria-describedby={meta.help ? `${id}-hint` : undefined}>
+    // min-w-0: un fieldset crece hasta su contenido y el resumen de un ítem
+    // plegado (una línea sin cortar) empujaba los botones fuera del globo.
+    <fieldset className="min-w-0" aria-describedby={meta.help ? `${id}-hint` : undefined}>
       <div className="flex items-baseline justify-between gap-3">
         <legend className="mb-2 text-xs font-bold tracking-wide text-neutral-500 uppercase">
           {meta.label}
@@ -585,72 +753,18 @@ function ListField({
           {meta.help}
         </p>
       )}
+      {choice && <p className="-mt-1 mb-2 text-xs text-neutral-500">{choice.help}</p>}
 
-      <ol className={cn('relative', elementShape ? 'space-y-3' : 'space-y-2')}>
-        <AnimatePresence initial={false} mode="popLayout">
-          {items.map((item, i) => {
-            const controls = (
-              <ItemControls
-                label={itemLabel(i)}
-                disabled={ctx.disabled}
-                onUp={i > 0 ? () => move(i, i - 1) : undefined}
-                onDown={i < items.length - 1 ? () => move(i, i + 1) : undefined}
-                onRemove={canRemove ? () => remove(i) : undefined}
-              />
-            )
-            const motionProps = {
-              layout: 'position' as const,
-              initial: { opacity: 0, y: -10, scale: 0.97 },
-              animate: { opacity: 1, y: 0, scale: 1 },
-              exit: { opacity: 0, scale: 0.94, transition: { duration: 0.18 } },
-              transition: spring.soft,
-            }
-            if (elementShape) {
-              return (
-                <motion.li
-                  key={keys.keys[i] ?? i}
-                  {...motionProps}
-                  className="rounded-2xl border border-neutral-200 bg-neutral-50/60 p-4"
-                >
-                  <div className="mb-3 flex items-center justify-between gap-2">
-                    <span className="text-sm font-semibold text-ink">{itemLabel(i)}</span>
-                    {controls}
-                  </div>
-                  <Fields shape={elementShape} path={[...path, i]} ctx={ctx} />
-                </motion.li>
-              )
-            }
-            const itemPath = [...path, i]
-            const itemId = idOf(ctx, itemPath)
-            const itemError = ctx.errors[itemPath.join('.')]
-            const { max: itemMax } = lengthLimits(element)
-            return (
-              <motion.li key={keys.keys[i] ?? i} {...motionProps}>
-                <div className="flex items-center gap-2">
-                  <span
-                    className="w-6 shrink-0 text-right text-xs font-bold text-neutral-400 tabular-nums"
-                    aria-hidden
-                  >
-                    {i + 1}
-                  </span>
-                  <Input
-                    id={itemId}
-                    aria-label={itemLabel(i)}
-                    value={typeof item === 'string' ? item : ''}
-                    maxLength={itemMax}
-                    disabled={ctx.disabled}
-                    aria-invalid={itemError ? true : undefined}
-                    onChange={(e) => ctx.set(itemPath, e.target.value)}
-                    className="py-2.5"
-                  />
-                  {controls}
-                </div>
-                <FieldMessage error={itemError} className="ml-8" />
-              </motion.li>
-            )
-          })}
-        </AnimatePresence>
-      </ol>
+      {choice ? (
+        <div role="radiogroup" aria-label={`${meta.label}: ${choice.label.toLowerCase()}`}>
+          {list}
+        </div>
+      ) : (
+        list
+      )}
+      {chosenMissing && (
+        <p className="mt-2 text-xs font-semibold text-amber-700">{choice?.missing}</p>
+      )}
 
       <AnimatePresence initial={false}>
         {canAdd && (
@@ -658,7 +772,7 @@ function ListField({
             type="button"
             disabled={ctx.disabled}
             onClick={add}
-            className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-dashed border-brand/50 px-4 py-2 text-sm font-semibold text-brand transition-colors hover:bg-brand-soft disabled:opacity-50"
+            className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-full border border-dashed border-brand/50 px-4 py-2 text-sm font-semibold text-brand transition-colors hover:bg-brand-soft disabled:opacity-50"
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.9 }}
@@ -675,44 +789,64 @@ function ListField({
   )
 }
 
+/** La primera línea escrita de un ítem (para el resumen de un ítem plegado). */
+function itemSummary(item: unknown): string {
+  if (!isRecord(item)) return ''
+  for (const value of Object.values(item)) {
+    if (typeof value === 'string' && value.trim()) return value.trim()
+  }
+  return ''
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === 'object' && !Array.isArray(value)
+}
+
 function ItemControls({
   label,
   disabled,
   onUp,
   onDown,
   onRemove,
+  reorder = true,
 }: {
   label: string
   disabled: boolean
   onUp?: () => void
   onDown?: () => void
   onRemove?: () => void
+  /** Sin flechas de orden (las opciones de la trivia). */
+  reorder?: boolean
 }) {
   const button =
     'grid size-8 shrink-0 place-items-center rounded-full text-neutral-400 transition-colors hover:bg-white hover:text-ink disabled:pointer-events-none disabled:opacity-30'
   const tap = { whileTap: { scale: 0.85 }, transition: { duration: 0.12, ease: ease.out } }
   return (
     <div className="flex shrink-0 items-center">
-      <motion.button
-        type="button"
-        className={button}
-        onClick={onUp}
-        disabled={disabled || !onUp}
-        aria-label={`Subir ${label}`}
-        {...tap}
-      >
-        <ArrowUp className="size-4" aria-hidden />
-      </motion.button>
-      <motion.button
-        type="button"
-        className={button}
-        onClick={onDown}
-        disabled={disabled || !onDown}
-        aria-label={`Bajar ${label}`}
-        {...tap}
-      >
-        <ArrowDown className="size-4" aria-hidden />
-      </motion.button>
+      {reorder && (
+        <>
+          <motion.button
+            type="button"
+            className={button}
+            onClick={onUp}
+            disabled={disabled || !onUp}
+            aria-label={`Subir ${label}`}
+            {...tap}
+          >
+            <ArrowUp className="size-4" aria-hidden />
+          </motion.button>
+          <motion.button
+            type="button"
+            className={button}
+            onClick={onDown}
+            disabled={disabled || !onDown}
+            aria-label={`Bajar ${label}`}
+            {...tap}
+          >
+            <ArrowDown className="size-4" aria-hidden />
+          </motion.button>
+        </>
+      )}
       <motion.button
         type="button"
         className={cn(button, 'hover:text-red-600')}

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { missingRequired, type MissingField } from './fields'
 import { LAYOUT_FIELD, layoutValue, readLayout } from './layout'
+import { salvageContent } from './salvage'
 import {
   offeredAxes,
   readStyleChoice,
@@ -200,8 +201,7 @@ export function missingForLock(config: ParsedThemeConfig, content: BuyerContent)
 export function buyerPropsFor<K extends SlideKind>(kind: K, raw: unknown): BuyerPropsOf<K> {
   const schema = slideDefinitions[kind].buyerSchema as z.ZodType | null
   if (!schema) return {} as BuyerPropsOf<K>
-  const parsed = schema.safeParse(raw ?? {})
-  return (parsed.success ? parsed.data : schema.parse({})) as BuyerPropsOf<K>
+  return salvageContent(schema, raw) as BuyerPropsOf<K>
 }
 
 /** Todas las referencias a fotos del comprador en su contenido (para firmar URLs). */

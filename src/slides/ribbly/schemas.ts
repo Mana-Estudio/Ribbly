@@ -391,11 +391,22 @@ const mediaMix = {
 
 const quizFields = {
   question: field.text('Pregunta', { max: 80 }),
+  // La correcta se marca tocando su círculo y las opciones no se reordenan:
+  // escribir «1 a 4» en el celular era incómodo y un 5 rompía la pantalla.
+  // Una pregunta nueva arranca con los 4 casilleros para escribir directo.
   options: field.list('Opciones', field.text('Opción', { max: 34 }), {
     max: 4,
     itemLabel: 'Opción {n}',
+    reorder: false,
+    default: ['', '', '', ''],
+    choice: {
+      field: 'correct',
+      label: 'Correcta',
+      help: 'Tocá el círculo de la respuesta correcta.',
+      missing: 'Falta marcar cuál es la correcta.',
+    },
   }),
-  correct: field.number('Opción correcta (1 a 4)', { min: 1, max: 4, default: 1 }),
+  correct: field.choice('Opción correcta', { max: 4, default: 1 }),
   hint: field.text('Pista (opcional)', { max: 80 }),
   comment: field.text('Tu comentario al ver la respuesta', {
     max: 60,
@@ -485,6 +496,7 @@ const gameQuiz = {
     questions: field.list('Preguntas', field.group('Pregunta', quizFields), {
       max: 5,
       itemLabel: 'Pregunta {n}',
+      collapsible: true,
       help: 'Lo ideal son 3. Cada una con hasta 4 opciones, cuál es la correcta, una pista y tu comentario.',
     }),
     prize: field.text('Premio si acierta todas', {
@@ -634,8 +646,14 @@ const gameSlots = {
       max: 3,
       itemLabel: 'Premio {n}',
       help: 'Hasta 3. Podés arrancar cada uno con un emoji.',
+      choice: {
+        field: 'winner',
+        label: 'Sale este',
+        help: 'Tocá el círculo del premio que sale.',
+        missing: 'Falta marcar cuál sale.',
+      },
     }),
-    winner: field.number('¿Cuál sale? (1 a 3)', { min: 1, max: 3, default: 2 }),
+    winner: field.choice('¿Cuál sale?', { max: 3, default: 2 }),
   }),
   frame: FRAME,
   summary: { icon: 'sun', title: 'Tragamonedas', text: 'Tirá de la palanca: siempre gana.' },

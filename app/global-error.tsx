@@ -6,14 +6,12 @@ import { Icon } from '@/ui/Icon'
 /**
  * Último recurso: falló el layout raíz. Reemplaza todo el documento, así que
  * no puede depender de nada del sitio (ni fuentes, ni estilos globales).
+ *
+ * «Reintentar» recarga la página: `reset()` volvía a montar todo con los datos
+ * de cuando se abrió (en el editor, un borrador viejo que el guardado
+ * automático terminaba subiendo encima del bueno).
  */
-export default function GlobalError({
-  error,
-  reset,
-}: {
-  error: Error & { digest?: string }
-  reset: () => void
-}) {
+export default function GlobalError({ error }: { error: Error & { digest?: string } }) {
   useEffect(() => {
     console.error(error)
   }, [error])
@@ -41,7 +39,7 @@ export default function GlobalError({
           </p>
           <button
             type="button"
-            onClick={() => reset()}
+            onClick={() => window.location.reload()}
             style={{
               background: '#F44E63',
               color: '#fff',

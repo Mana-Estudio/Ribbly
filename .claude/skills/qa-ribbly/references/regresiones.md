@@ -46,3 +46,11 @@ alertas automáticas). Formato: zona · cómo se verifica · severidad si vuelve
     de `::before` de `src/slides/ribbly/ribbly.css` (`player.css` para el reproductor; ahí crece
     solo hacia afuera para no robarle toques a la slide). Medir con `medir.js`, que cuenta el
     `::before`; `tactilesChicos` de 24–43 px = P2, menos de 24 = P1 (QA-002 a QA-005).
+- **R10 · Contenido del comprador fuera de regla** · zona: `src/slides/{fields,salvage,schemas}.ts`, `src/slides/editor/SchemaForm.tsx`, `src/slides/ribbly/schemas.ts`
+  - Un dato que no cumple su schema (la «Opción correcta» de la trivia en 5) rompía la slide y,
+    con eso, todo el editor; al reintentar, el editor real volvía al borrador de cuando se abrió
+    la página y el guardado pisaba lo armado. Hoy: lo que se muestra pasa por `salvageContent`
+    (`src/slides/salvage.ts`), cada slide tiene su `SlideGuard` y el editor su `error.tsx` que
+    recarga. Un «elegí cuál» nuevo usa `field.choice` + `choice` en su lista (círculo por ítem),
+    nunca un número a escribir. `grep -n "safeParse(.*).data ?? {}\|field.number" <archivo>`.
+    Tests: `salvage.test.ts`, `form-values.test.ts`, `SchemaForm.test.tsx` · P1.

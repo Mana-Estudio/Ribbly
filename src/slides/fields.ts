@@ -22,6 +22,12 @@ export type Widget =
   | 'select'
   | 'toggle'
   | 'number'
+  /**
+   * Cuál de los ítems de una lista hermana es el elegido (la correcta de la
+   * trivia, el premio que sale): un número desde 1. No se dibuja solo: lo
+   * marca la lista con un círculo por ítem (`ListChoice`).
+   */
+  | 'choice'
   | 'url'
   | 'youtube'
   | 'list'
@@ -41,6 +47,23 @@ export interface FieldMeta {
   itemLabel?: string
   /** Agrupa campos secundarios bajo "Más opciones" en el formulario. */
   advanced?: boolean
+  /** Listas: se marca uno de sus ítems tocándolo (el campo `choice` hermano). */
+  choice?: ListChoice
+  /** Listas: con `false`, sin flechas para cambiar el orden. */
+  reorder?: boolean
+  /** Listas de grupos: cada ítem se pliega y queda abierto uno a la vez. */
+  collapsible?: boolean
+}
+
+export interface ListChoice {
+  /** El campo hermano (`field.choice`) que guarda el número del elegido. */
+  field: string
+  /** Lo que dice el círculo de cada ítem («Correcta», «Sale este»). */
+  label: string
+  /** Ayuda debajo de la lista. */
+  help: string
+  /** Aviso si hay ítems escritos y ninguno marcado (o el marcado está vacío). */
+  missing: string
 }
 
 export const fieldMeta = z.registry<FieldMeta>()
@@ -152,6 +175,12 @@ export const field = {
     return meta(s, { widget: 'number', label, ...pick(o) }).default(o.default)
   },
 
+  /** El elegido de una lista hermana, desde 1 (ver el widget `choice`). */
+  choice(label: string, o: Common & { max: number; default: number }) {
+    const s = z.number().int().min(1).max(o.max)
+    return meta(s, { widget: 'choice', label, ...pick(o) }).default(o.default)
+  },
+
   url(label: string, o: Common & { default?: string } = {}) {
     const s = z
       .string()
@@ -171,14 +200,30 @@ export const field = {
   list<T extends z.ZodType>(
     label: string,
     item: T,
-    o: Common & { min?: number; max: number; itemLabel?: string; default?: z.input<T>[] },
+    o: Common & {
+      min?: number
+      max: number
+      itemLabel?: string
+      default?: z.input<T>[]
+      choice?: ListChoice
+      reorder?: boolean
+      collapsible?: boolean
+    },
   ) {
     const s = meta(
       z
         .array(item)
         .min(o.min ?? 0)
         .max(o.max),
-      { widget: 'list', label, itemLabel: o.itemLabel, ...pick(o) },
+      {
+        widget: 'list',
+        label,
+        itemLabel: o.itemLabel,
+        ...(o.choice ? { choice: o.choice } : {}),
+        ...(o.reorder === false ? { reorder: false } : {}),
+        ...(o.collapsible ? { collapsible: true } : {}),
+        ...pick(o),
+      },
     )
     return s.default((o.default ?? []) as never)
   },

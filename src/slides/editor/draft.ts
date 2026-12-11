@@ -3,6 +3,7 @@ import { buyerSlides, type BuyerContent, type ParsedThemeConfig } from '../confi
 import { initialBuyerProps, slideDefinitions } from '../schemas'
 import { LAYOUT_FIELD, layoutValue, readLayout } from '../layout'
 import { readStyleChoice, STYLE_FIELD } from '../styles'
+import { salvageContent } from '../salvage'
 
 /**
  * El borrador del editor: los nombres y lo que el comprador cargó en cada
@@ -28,8 +29,8 @@ export function initialDraft(
     if (!schema) continue
     const saved = stored?.slides?.[slide.key]
     const base = saved ?? initialBuyerProps(slide.kind, slide.props as Record<string, unknown>)
-    const parsed = schema.safeParse(base)
-    slides[slide.key] = (parsed.success ? parsed.data : schema.parse({})) as Record<string, unknown>
+    // Si algo guardado no cumple su regla, se rescata el resto (no vuelve todo al ejemplo).
+    slides[slide.key] = salvageContent(schema, base)
   }
   // El estilo elegido y la maqueta, en todas las slides (también las que no tienen campos).
   for (const slide of config.slides) {

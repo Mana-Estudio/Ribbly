@@ -135,6 +135,12 @@ const REGRESSIONS = {
   R7: [/\.tsx$/],
   R8: [/\.tsx?$/],
   R9: [/^src\/slides\/(kinds|ribbly|player)\/.*\.(tsx|css)$/],
+  R10: [
+    /^src\/slides\/(fields|salvage|schemas|config)\.ts$/,
+    /^src\/slides\/ribbly\/schemas\.ts$/,
+    /^src\/slides\/editor\/(SchemaForm\.tsx|draft\.ts)$/,
+    /^src\/slides\/player\/(Player|SlideGuard)\.tsx$/,
+  ],
 }
 
 const isTest = (f) => /(^tests\/|\.test\.tsx?$|\.spec\.ts$)/.test(f)

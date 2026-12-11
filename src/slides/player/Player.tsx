@@ -140,7 +140,14 @@ export function Player({
     return () => controls.stop()
   }, [current, position])
 
-  const { go } = useSwipe(phoneRef, { index: current, count, position, onChange: change })
+  // En el editor se pasa a los costados: arriba y abajo bajan la página.
+  const { go } = useSwipe(phoneRef, {
+    index: current,
+    count,
+    position,
+    onChange: change,
+    axis: editing ? 'x' : 'y',
+  })
 
   // Sonidos: en las temáticas que los tienen, salvo en el editor directo (ahí
   // los toques son para editar).
@@ -215,7 +222,7 @@ export function Player({
     >
       <motion.div
         ref={phoneRef}
-        className={`bx-phone ${config.slides[current]?.frame.chrome === 'dark' ? 'bx-chrome-dark' : ''}`}
+        className={`bx-phone ${config.slides[current]?.frame.chrome === 'dark' ? 'bx-chrome-dark' : ''} ${editing ? 'bx-swipe-x' : ''}`}
         tabIndex={0}
         role="region"
         aria-roledescription="presentación"

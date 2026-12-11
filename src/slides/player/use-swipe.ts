@@ -18,6 +18,11 @@ import { SLIDE_SPRING } from './motion'
  *    slide; en el prototipo las dos cosas pasaban a la vez.
  *  · rueda del mouse y teclado, para escritorio.
  *  · un arrastre no dispara el click del botón donde empezó.
+ *
+ * En el editor (`axis: 'x'`) se pasa deslizando a los costados: arriba y
+ * abajo quedan para bajar la página, que en el celular se trababa porque
+ * cada intento de scroll cambiaba de slide. Ahí el mazo no sigue al dedo:
+ * al soltar, si el gesto fue horizontal y largo (o rápido), pasa de slide.
  */
 
 /** Cuánto hay que arrastrar (en slides) para pasar sin velocidad. */
@@ -27,23 +32,38 @@ const FLICK = 0.55
 /** Resistencia más allá de la primera/última slide. */
 const RUBBER = 0.28
 const WHEEL_COOLDOWN_MS = 650
+/** Deslizar a los costados (editor): distancia, o distancia corta con velocidad (px/ms). */
+const SIDE_DISTANCE = 56
+const SIDE_FLICK_DISTANCE = 24
+const SIDE_FLICK_SPEED = 0.45
 
 function isEditable(el: Element | null): boolean {
   return !!el?.closest('input, textarea, select, [contenteditable="true"]')
 }
 
-function scrollableAncestor(target: Element | null, root: Element): HTMLElement | null {
+type Axis = 'x' | 'y'
+
+function scrollableAncestor(
+  target: Element | null,
+  root: Element,
+  axis: Axis = 'y',
+): HTMLElement | null {
   let el = target as HTMLElement | null
   while (el && el !== root) {
     const style = getComputedStyle(el)
-    if (/(auto|scroll)/.test(style.overflowY) && el.scrollHeight > el.clientHeight + 1) return el
+    const overflow = axis === 'y' ? style.overflowY : style.overflowX
+    const room = axis === 'y' ? el.scrollHeight - el.clientHeight : el.scrollWidth - el.clientWidth
+    if (/(auto|scroll)/.test(overflow) && room > 1) return el
     el = el.parentElement
   }
   return null
 }
 
 /** ¿El contenedor puede scrollear en la dirección del gesto? delta > 0 = el dedo baja (ir hacia atrás). */
-function canScroll(el: HTMLElement, delta: number): boolean {
+function canScroll(el: HTMLElement, delta: number, axis: Axis = 'y'): boolean {
+  if (axis === 'x') {
+    return delta > 0 ? el.scrollLeft > 0 : el.scrollLeft + el.clientWidth < el.scrollWidth - 1
+  }
   return delta > 0 ? el.scrollTop > 0 : el.scrollTop + el.clientHeight < el.scrollHeight - 1
 }
 
@@ -54,11 +74,14 @@ export function useSwipe(
     count,
     position,
     onChange,
+    axis = 'y',
   }: {
     index: number
     count: number
     position: MotionValue<number>
     onChange: (next: number) => void
+    /** 'x': a los costados, sin arrastrar el mazo (el editor). */
+    axis?: Axis
   },
 ) {
   // Lo que cambia entre renders se lee de acá: los listeners se enganchan una
@@ -80,6 +103,8 @@ export function useSwipe(
 
     let startY = 0
     let startX = 0
+    let startAt = 0
+    let lastX = 0
     let from = 0
     let height = 1
     let mode: 'undecided' | 'slide' | 'scroll' | 'ignore' = 'ignore'
@@ -94,12 +119,45 @@ export function useSwipe(
       }
       startX = x
       startY = y
+      lastX = x
+      startAt = performance.now()
       moved = false
       mode = 'undecided'
-      scroller = scrollableAncestor(target as Element, root)
+      scroller = scrollableAncestor(target as Element, root, axis)
+    }
+
+    // A los costados (editor): arriba/abajo es de la página; el mazo no se arrastra.
+    const moveSide = (x: number, y: number, event: Event) => {
+      if (mode === 'ignore' || mode === 'scroll') return
+      const dx = x - startX
+      const dy = y - startY
+      if (mode === 'undecided') {
+        if (Math.abs(dy) < 6 && Math.abs(dx) < 6) return
+        if (Math.abs(dy) >= Math.abs(dx)) {
+          mode = 'ignore'
+          return
+        }
+        mode = scroller && canScroll(scroller, dx, 'x') ? 'scroll' : 'slide'
+        if (mode === 'scroll') return
+      }
+      if (event.cancelable) event.preventDefault()
+      lastX = x
+      moved = moved || Math.abs(dx) > 10
+    }
+
+    const endSide = () => {
+      if (mode === 'slide') {
+        const dx = lastX - startX
+        const speed = Math.abs(dx) / Math.max(performance.now() - startAt, 1)
+        const far = Math.abs(dx) > SIDE_DISTANCE
+        const flick = Math.abs(dx) > SIDE_FLICK_DISTANCE && speed > SIDE_FLICK_SPEED
+        if (far || flick) go(dx < 0 ? 1 : -1)
+      }
+      mode = 'ignore'
     }
 
     const move = (x: number, y: number, event: Event) => {
+      if (axis === 'x') return moveSide(x, y, event)
       if (mode === 'ignore' || mode === 'scroll') return
       if (mode === 'undecided') {
         const dy = y - startY
@@ -130,6 +188,7 @@ export function useSwipe(
     }
 
     const end = () => {
+      if (axis === 'x') return endSide()
       if (mode === 'slide') {
         const { index: i, count: n, onChange: change } = state.current
         const offset = position.get() - i
@@ -167,6 +226,17 @@ export function useSwipe(
       }
     }
     const onWheel = (e: WheelEvent) => {
+      if (axis === 'x') {
+        // La rueda baja la página; el gesto a los costados del trackpad pasa de slide.
+        if (Math.abs(e.deltaX) < 12 || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return
+        const side = scrollableAncestor(e.target as Element, root, 'x')
+        if (side && canScroll(side, -e.deltaX, 'x')) return
+        const now = Date.now()
+        if (now - lastWheel < WHEEL_COOLDOWN_MS) return
+        lastWheel = now
+        go(e.deltaX > 0 ? 1 : -1)
+        return
+      }
       if (Math.abs(e.deltaY) < 12) return
       const target = scrollableAncestor(e.target as Element, root)
       if (target && canScroll(target, -e.deltaY)) return
@@ -177,7 +247,10 @@ export function useSwipe(
     }
     const onKeyDown = (e: KeyboardEvent) => {
       if (isEditable(document.activeElement)) return
-      if (['ArrowDown', 'PageDown', ' '].includes(e.key)) {
+      if (axis === 'x' && ['ArrowRight', 'ArrowLeft'].includes(e.key)) {
+        e.preventDefault()
+        go(e.key === 'ArrowRight' ? 1 : -1)
+      } else if (['ArrowDown', 'PageDown', ' '].includes(e.key)) {
         e.preventDefault()
         go(1)
       } else if (['ArrowUp', 'PageUp'].includes(e.key)) {
@@ -208,7 +281,7 @@ export function useSwipe(
       root.removeEventListener('wheel', onWheel)
       root.removeEventListener('keydown', onKeyDown)
     }
-  }, [ref, go, position])
+  }, [ref, go, position, axis])
 
   return { go }
 }

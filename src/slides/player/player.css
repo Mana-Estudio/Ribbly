@@ -90,6 +90,11 @@
   isolation: isolate;
 }
 
+/* Editor: el dedo de arriba a abajo baja la página; a los costados pasa de slide (use-swipe.ts). */
+.bx-phone.bx-swipe-x {
+  touch-action: pan-y;
+}
+
 @media (min-width: 768px) {
   .bx-phone {
     flex: none;

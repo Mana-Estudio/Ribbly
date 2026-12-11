@@ -52,7 +52,7 @@ export const TOUR_STEPS: readonly TourStepDef[] = [
   {
     target: 'navegar',
     title: 'Pasá de una pantalla a otra',
-    description: 'Con las flechas o eligiéndola de la lista.',
+    description: 'Deslizá la pantalla a los costados, usá las flechas o elegila de la lista.',
   },
   {
     target: 'mas-opciones',

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chosenAfterMove, chosenAfterRemove, cleanNumber } from './form-values'
+import { chosenAfterMove, chosenAfterRemove, cleanNumber, nextFilled } from './form-values'
 
 describe('cleanNumber', () => {
   const limits = { min: 1, max: 4, int: true }
@@ -56,5 +56,30 @@ describe('chosenAfterMove', () => {
         }
       }
     }
+  })
+})
+
+describe('nextFilled', () => {
+  const filled = (item: unknown) => typeof item === 'string' && item.trim() !== ''
+  const list = ['A', '', 'C', 'D']
+
+  it('las flechas saltean las opciones vacías', () => {
+    expect(nextFilled(list, 0, 1, filled)).toBe(2)
+    expect(nextFilled(list, 2, -1, filled)).toBe(0)
+  })
+
+  it('dan la vuelta en los extremos', () => {
+    expect(nextFilled(list, 3, 1, filled)).toBe(0)
+    expect(nextFilled(list, 0, -1, filled)).toBe(3)
+  })
+
+  it('desde una vacía o sin elegida (-1) también encuentran la siguiente', () => {
+    expect(nextFilled(list, 1, 1, filled)).toBe(2)
+    expect(nextFilled(list, -1, 1, filled)).toBe(0)
+  })
+
+  it('sin ninguna escrita, -1', () => {
+    expect(nextFilled(['', ' '], 0, 1, filled)).toBe(-1)
+    expect(nextFilled([], 0, 1, filled)).toBe(-1)
   })
 })

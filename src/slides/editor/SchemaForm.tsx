@@ -2,7 +2,13 @@
 
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowDown, ArrowUp, Check, ChevronDown, Plus, X } from 'lucide-react'
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+} from 'react'
 import type { z } from 'zod'
 import { cn } from '@/ui/cn'
 import { FieldMessage, Input, Label, Select, Textarea } from '@/ui/form'
@@ -18,7 +24,7 @@ import {
 } from '../fields'
 import { markupToRich, richToMarkup, type RichText } from '../rich-text'
 import { getIn, moveItem, setIn, type Path } from './draft'
-import { chosenAfterMove, chosenAfterRemove, cleanNumber } from './form-values'
+import { chosenAfterMove, chosenAfterRemove, cleanNumber, nextFilled } from './form-values'
 import { PhotoField, type MediaAdapter } from './PhotoField'
 import { defaultFor, lengthLimits, numberLimits } from './schema-info'
 
@@ -604,6 +610,20 @@ function ListField({
   }
 
   const chosenMissing = !!choice && items.some(filled) && (chosen < 0 || !filled(items[chosen]))
+  // Los círculos son un grupo de radios: una sola parada de Tab (la elegida o,
+  // si no hay, la primera escrita) y las flechas marcan la siguiente escrita.
+  const tabStop = chosen >= 0 && chosen < items.length ? chosen : items.findIndex(filled)
+  const onChoiceKey = (e: ReactKeyboardEvent<HTMLButtonElement>, i: number) => {
+    const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key] as
+      1 | -1 | undefined
+    if (!choice || !step) return
+    e.preventDefault()
+    const next = nextFilled(items, i, step, filled)
+    if (next < 0 || next === i) return
+    ctx.set([...parentPath, choice.field], next + 1)
+    const group = e.currentTarget.closest('[role="radiogroup"]')
+    group?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[next]?.focus()
+  }
 
   const list = (
     <ol className={cn('relative', elementShape ? 'space-y-3' : 'space-y-2')}>
@@ -691,7 +711,9 @@ function ListField({
                     aria-checked={isChosen}
                     aria-label={`${choice.label}: ${itemLabel(i)}`}
                     disabled={ctx.disabled || (!isChosen && !filled(item))}
+                    tabIndex={i === tabStop ? 0 : -1}
                     onClick={() => ctx.set([...parentPath, choice.field], i + 1)}
+                    onKeyDown={(e) => onChoiceKey(e, i)}
                     className="-ml-2 grid size-11 shrink-0 place-items-center rounded-full disabled:opacity-35"
                   >
                     <span

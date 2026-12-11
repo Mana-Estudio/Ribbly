@@ -302,7 +302,12 @@ export function Editor({
           >
             <header className="sticky top-0 z-40 border-b border-neutral-200/70 bg-white/85 backdrop-blur-xl">
               <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4">
-                <Link href="/" className="shrink-0" aria-label="Ribbly, inicio">
+                {/* Toda la altura de la barra (64 px): el logo de 40 quedaba chico para el dedo. */}
+                <Link
+                  href="/"
+                  className="flex h-full shrink-0 items-center"
+                  aria-label="Ribbly, inicio"
+                >
                   <img src="/brand/ribbly-logo.png" alt="Ribbly" className="h-10 w-auto" />
                 </Link>
                 <div className="min-w-0 flex-1 border-l border-neutral-200 pl-3">

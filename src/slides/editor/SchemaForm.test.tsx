@@ -103,6 +103,9 @@ describe('SchemaForm · trivia y tragamonedas', () => {
     expect(html).toMatch(/role="radio" aria-checked="false" aria-label="Correcta: Opción 1"/)
     // La opción vacía no se puede marcar.
     expect(html).toMatch(/aria-label="Correcta: Opción 4" disabled=""/)
+    // Un grupo de radios: solo la marcada es parada de Tab (las flechas pasan a las otras).
+    expect(html).toMatch(/aria-label="Correcta: Opción 3" tabindex="0"/)
+    expect(html).toMatch(/aria-label="Correcta: Opción 1" tabindex="-1"/)
     expect(html).not.toContain('Subir Opción')
     expect(html).not.toContain('Opción correcta')
     expect(html).not.toContain('type="number"')

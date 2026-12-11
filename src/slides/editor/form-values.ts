@@ -40,6 +40,25 @@ export function chosenAfterMove(chosen: number, from: number, to: number, length
   return chosen
 }
 
+/**
+ * Con las flechas sobre los círculos de elegir (un grupo de radios): el
+ * siguiente ítem escrito hacia `step` (1 abajo, -1 arriba), dando la vuelta.
+ * Los vacíos se saltean porque no se pueden marcar. -1 si no hay ninguno.
+ */
+export function nextFilled(
+  items: readonly unknown[],
+  from: number,
+  step: 1 | -1,
+  filled: (item: unknown) => boolean,
+): number {
+  const n = items.length
+  for (let k = 1; k <= n; k++) {
+    const i = (((from + step * k) % n) + n) % n
+    if (filled(items[i])) return i
+  }
+  return -1
+}
+
 function clampIndex(i: number, last: number): number {
   return Math.min(Math.max(i, 0), Math.max(last, 0))
 }

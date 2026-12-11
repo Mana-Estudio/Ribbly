@@ -200,7 +200,8 @@ const storyCard = {
     text: field.textarea('Tu carta', {
       max: 260,
       required: true,
-      placeholder: '¡Feliz cumple! Gracias por…',
+      // La misma carta va en Cumpleaños y en la dedicatoria de Pareja.
+      placeholder: 'Gracias por estar siempre…',
       help: 'Es lo más importante de la Ribbly: escribila como le hablás. Hasta 260 caracteres.',
     }),
   }),

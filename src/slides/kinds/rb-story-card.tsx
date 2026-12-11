@@ -30,12 +30,14 @@ function Letter({
   sender,
   calm,
   papel,
+  ctx,
 }: {
   name: string
   text: string
   sender: string
   calm: boolean | null
   papel?: string
+  ctx: Props<'story.card'>['ctx']
 }) {
   const size = text.length > 210 ? 17 : text.length > 150 ? 18.5 : 20
   return (
@@ -48,6 +50,7 @@ function Letter({
       <motion.div
         className="rb-letter"
         data-papel={papel && papel !== 'original' ? papel : undefined}
+        {...editable(ctx, '', 'papel')}
         initial={calm ? false : { y: '42%' }}
         animate={{ y: '0%' }}
         transition={{ duration: 0.9, delay: 0.2, ease: ease.out }}
@@ -61,6 +64,7 @@ function Letter({
         <motion.p
           className="rb-card-text rb-letter-text"
           style={{ fontSize: u(size) }}
+          {...editable(ctx, 'text')}
           initial={calm ? false : { clipPath: 'inset(0 0 100% 0)' }}
           animate={{ clipPath: 'inset(0 0 0% 0)' }}
           transition={{ duration: 2.2, delay: 1, ease: 'linear' }}
@@ -73,6 +77,7 @@ function Letter({
           initial={{ opacity: 0, x: -10 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.5, delay: calm ? 0 : 3.1 }}
+          {...editable(ctx, '@senderName')}
         >
           — {sender}
         </motion.p>
@@ -203,9 +208,13 @@ export function StoryCard({ theme, buyer, ctx }: Props<'story.card'>) {
                   transition: { duration: 0.28, ease: ease.inOut },
                 }}
               >
+                {/* El lápiz del sobre cerrado edita la carta y su sticker: si no,
+                    la carta solo se encontraba en «Más opciones», debajo del
+                    teléfono. Sigue moviéndose como `sello` (su maqueta guardada). */}
                 <div
                   className={`rb-envelope ${pareja ? 'is-cream' : ''}`}
                   {...editable(ctx, '', 'sello')}
+                  {...(ctx.editing ? { 'data-edit': 'text' } : {})}
                 >
                   {!pareja && (
                     <div className="rb-stamp">
@@ -253,6 +262,7 @@ export function StoryCard({ theme, buyer, ctx }: Props<'story.card'>) {
                 sender={ctx.senderName}
                 calm={calm}
                 papel={ctx.style.papel}
+                ctx={ctx}
               />
             ) : (
               <motion.div

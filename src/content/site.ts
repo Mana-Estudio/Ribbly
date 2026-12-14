@@ -34,12 +34,19 @@ export const site = {
     youtube: 'https://youtube.com',
     facebook: 'https://facebook.com',
   },
-  /** Datos del responsable para los textos legales. */
+  /**
+   * Datos del responsable para los textos legales (Términos v2.0, 12/12/2026).
+   * El domicilio fiscal completo no se publica: va en la factura y en la Data
+   * Fiscal de ARCA (cláusula 1 de los Términos).
+   */
   legal: {
-    companyName: '[NOMBRE COMPLETO O RAZÓN SOCIAL]',
-    cuit: '[CUIT]',
-    address: '[DIRECCIÓN FISCAL COMPLETA]',
-    jurisdiction: '[CIUDAD / JURISDICCIÓN]',
+    companyName: 'Agustín Ignacio Del Puerto',
+    cuit: '20-42075149-5',
+    taxStatus: 'Monotributo — Régimen Simplificado (Ley 24.977)',
+    tradeNames: 'Ribbly · Boxie',
+    jurisdiction: 'Provincia de Buenos Aires, República Argentina',
+    /** Horario de atención (art. 6 de la Disposición 954/2025). */
+    supportHours: 'de lunes a viernes, de 9:00 a 18:00 (hora de la República Argentina)',
     /** Link al formulario de Data Fiscal de ARCA (ex AFIP). Vacío = no se muestra. */
     dataFiscalUrl: '',
     dataFiscalImage: '',

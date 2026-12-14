@@ -45,6 +45,13 @@ export const site = {
     taxStatus: 'Monotributo — Régimen Simplificado (Ley 24.977)',
     tradeNames: 'Ribbly · Boxie',
     jurisdiction: 'Provincia de Buenos Aires, República Argentina',
+    /**
+     * Versión vigente de los Términos: la muestra /legales/terminos y la
+     * nombra el mail de compra (cláusula 3.5). Al cambiarla, actualizar
+     * también el párrafo inicial de los Términos en legal.tsx.
+     */
+    termsVersion: '2.0',
+    termsUpdated: '2026-12-12',
     /** Horario de atención (art. 6 de la Disposición 954/2025). */
     supportHours: 'de lunes a viernes, de 9:00 a 18:00 (hora de la República Argentina)',
     /** Link al formulario de Data Fiscal de ARCA (ex AFIP). Vacío = no se muestra. */

@@ -11,7 +11,16 @@ import { site } from './site'
  * versión del 22/09/2026. Los datos del responsable están en src/content/site.ts.
  */
 
-const { companyName, cuit, taxStatus, tradeNames, jurisdiction, supportHours } = site.legal
+const {
+  companyName,
+  cuit,
+  taxStatus,
+  tradeNames,
+  jurisdiction,
+  supportHours,
+  termsVersion,
+  termsUpdated,
+} = site.legal
 
 export interface LegalDoc {
   slug: string
@@ -38,14 +47,14 @@ const terms: LegalDoc = {
   title: 'Términos y Condiciones',
   summary: 'Las reglas del juego. Leé nuestro contrato de servicio.',
   icon: 'pergamino',
-  updated: '2026-12-12',
+  updated: termsUpdated,
   body: (
     <>
       <p>
         Estos Términos y Condiciones rigen la compra y el uso de Ribbly, un regalo digital
         personalizado que se contrata y se entrega íntegramente por medios electrónicos en
-        ribbly.com.ar. <strong>Versión 2.0</strong>, vigente desde el 12 de diciembre de 2026;
-        reemplaza la versión del 22 de septiembre de 2026.
+        ribbly.com.ar. <strong>Versión {termsVersion}</strong>, vigente desde el 12 de diciembre de
+        2026; reemplaza la versión del 22 de septiembre de 2026.
       </p>
 
       <aside aria-labelledby="terminos-resumen">

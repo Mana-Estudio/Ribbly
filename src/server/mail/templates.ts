@@ -1,6 +1,7 @@
 import 'server-only'
 import { formatBoxieCode } from '@/domain/boxie'
 import { REQUEST_INFO, type SupportRequest } from '@/domain/support'
+import { site, siteUrl } from '@/content/site'
 
 /**
  * Plantillas de mails transaccionales. HTML con estilos en línea (lo único que
@@ -65,6 +66,21 @@ const dateAR = (d: Date) =>
     timeZone: 'America/Argentina/Buenos_Aires',
   })
 
+/**
+ * Los Términos que aceptó al comprar: la cláusula 3.5 promete enlazar la
+ * versión vigente con la confirmación de la operación.
+ */
+function termsNote(): { html: string; text: string } {
+  const { termsVersion, termsUpdated } = site.legal
+  const url = `${siteUrl()}/legales/terminos`
+  const since = dateAR(new Date(`${termsUpdated}T12:00:00-03:00`))
+  const line = `Tu compra se rige por los Términos y Condiciones que aceptaste al comprar (versión ${termsVersion}, vigente desde el ${since})`
+  return {
+    html: `<p style="font-size:13px;color:#6b6272">${line.replace('Términos y Condiciones', `<a href="${esc(url)}" style="color:#6b6272">Términos y Condiciones</a>`)}.</p>`,
+    text: `${line}: ${url}`,
+  }
+}
+
 export function editorAccessEmail(p: {
   buyerName: string
   themeName: string
@@ -74,6 +90,7 @@ export function editorAccessEmail(p: {
   resent?: boolean
 }): MailContent {
   const first = p.buyerName.trim().split(/\s+/)[0] ?? ''
+  const terms = termsNote()
   const subject = p.resent
     ? 'Tu nuevo link para editar tu regalo'
     : '¡Gracias por tu compra! Ya podés armar tu regalo'
@@ -86,7 +103,8 @@ export function editorAccessEmail(p: {
 <p>${intro}</p>
 ${button(p.editorUrl, 'Personalizar mi regalo')}
 <p style="font-size:14px;color:#6b6272">Este link es personal: con él se edita tu regalo. No lo compartas. Podés usarlo desde cualquier dispositivo hasta el <strong>${dateAR(p.expiresAt)}</strong>.</p>
-<p style="font-size:14px;color:#6b6272">Código de tu regalo para soporte: <strong style="font-family:monospace;font-size:15px;color:${INK}">${formatBoxieCode(p.code)}</strong></p>`,
+<p style="font-size:14px;color:#6b6272">Código de tu regalo para soporte: <strong style="font-family:monospace;font-size:15px;color:${INK}">${formatBoxieCode(p.code)}</strong></p>
+${terms.html}`,
   })
   const text = `¡Hola${first ? `, ${first}` : ''}!
 
@@ -97,6 +115,8 @@ ${p.editorUrl}
 
 Disponible hasta el ${dateAR(p.expiresAt)}.
 Código para soporte: ${formatBoxieCode(p.code)}
+
+${terms.text}
 `
   return { subject, html, text }
 }

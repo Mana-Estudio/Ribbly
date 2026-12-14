@@ -5,13 +5,12 @@ import {
   AgentReplySchema,
   CustomerMessageSchema,
   customerMessages,
-  initialPriority,
+  newTicketHeadline,
   NewTicketSchema,
   RatingSchema,
   shouldNotifyCustomer,
   shouldNotifyTeam,
   STATUS_INFO,
-  subjectFrom,
   TicketPatchSchema,
   toCustomerTicket,
   TOPIC_INFO,
@@ -131,8 +130,7 @@ export async function createTicket(
 
   const { ticket, message } = await repo.createTicket({
     topic: input.topic,
-    priority: initialPriority(input.topic),
-    subject: subjectFrom(input.message, input.topic),
+    ...newTicketHeadline(input),
     customerName: input.name,
     customerEmail: input.email.trim().toLowerCase(),
     boxieCode: input.boxieCode,
@@ -155,6 +153,7 @@ export async function createTicket(
         number: ticket.number,
         subject: ticket.subject,
         url: customerLink(token),
+        request: input.request,
       }),
     })
     await deliver({

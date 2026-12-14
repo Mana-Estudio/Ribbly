@@ -1,5 +1,6 @@
 import { Mail, MapPin, MessageCircle } from 'lucide-react'
 import Image from 'next/image'
+import Link from 'next/link'
 import type { Route } from 'next'
 import { legalDocs } from '@/content/legal'
 import { site } from '@/content/site'
@@ -181,6 +182,27 @@ export function Footer({ contact }: { contact: BusinessContact }) {
         <p className="text-balance">
           © {new Date().getFullYear()} {contact.name}. Todos los derechos reservados.
         </p>
+        {/*
+          Disposición 954/2025: los dos botones, a simple vista desde la home
+          y sin registro (cláusulas 11.2 y 11.9 de los Términos).
+        */}
+        <nav
+          aria-label="Trámites del consumidor"
+          className="flex flex-wrap justify-center gap-x-5 gap-y-1 text-xs font-bold tracking-wide uppercase"
+        >
+          <Link
+            href="/arrepentimiento"
+            className="inline-flex min-h-11 items-center text-neutral-200 underline underline-offset-4 hover:text-brand"
+          >
+            Botón de arrepentimiento
+          </Link>
+          <Link
+            href="/baja"
+            className="inline-flex min-h-11 items-center text-neutral-200 underline underline-offset-4 hover:text-brand"
+          >
+            Botón de baja de servicio
+          </Link>
+        </nav>
         <FirmaMana />
       </div>
     </footer>

@@ -13,6 +13,46 @@ import { parseBoxieCode } from './boxie'
 export const SUPPORT_TOPICS = ['boxie', 'error', 'pago', 'otro'] as const
 export type SupportTopic = (typeof SUPPORT_TOPICS)[number]
 
+/**
+ * Trámites que exige la Disposición 954/2025 (cláusulas 11.2 y 11.9 de los
+ * Términos): el botón de arrepentimiento y el de baja de servicio. Entran
+ * como una consulta de pagos con su propio asunto y prioridad urgente; el
+ * número de la consulta es el código de identificación del trámite.
+ */
+export const SUPPORT_REQUESTS = ['arrepentimiento', 'baja'] as const
+export type SupportRequest = (typeof SUPPORT_REQUESTS)[number]
+
+export const REQUEST_INFO: Record<
+  SupportRequest,
+  { subject: string; noun: string; ask: string; path: string }
+> = {
+  arrepentimiento: {
+    subject: 'Botón de arrepentimiento',
+    noun: 'arrepentimiento',
+    ask: 'Pido revocar mi compra (botón de arrepentimiento).',
+    path: '/arrepentimiento',
+  },
+  baja: {
+    subject: 'Botón de baja de servicio',
+    noun: 'baja de servicio',
+    ask: 'Pido la baja del servicio (botón de baja de servicio).',
+    path: '/baja',
+  },
+}
+
+/** El mensaje que le llega al equipo: el pedido y los datos que sumó la persona. */
+export function requestMessage(
+  request: SupportRequest,
+  extra: { operation?: string; comment?: string },
+): string {
+  const lines = [REQUEST_INFO[request].ask]
+  const operation = extra.operation?.trim()
+  const comment = extra.comment?.trim()
+  if (operation) lines.push(`N.º de operación de Mercado Pago: ${operation}`)
+  if (comment) lines.push('', comment)
+  return lines.join('\n')
+}
+
 export const SUPPORT_STATUSES = ['open', 'pending', 'resolved', 'closed'] as const
 /**
  * open: le toca al equipo (nuevo, o el cliente volvió a escribir).
@@ -172,6 +212,8 @@ export const NewTicketSchema = z.object({
     }),
   message: trimmed(5, 4000, 'Contanos un poco más (al menos 5 caracteres).'),
   context: ContextSchema.nullish(),
+  /** Si es un trámite (arrepentimiento o baja) y no una consulta común. */
+  request: z.enum(SUPPORT_REQUESTS).optional(),
   // Trampa para bots: los humanos no ven este campo.
   website: z.string().max(0).optional(),
 })
@@ -213,6 +255,23 @@ export function subjectFrom(message: string, topic: SupportTopic): string {
 /** Prioridad con la que entra: los pagos, alta (hay plata de por medio). */
 export function initialPriority(topic: SupportTopic): SupportPriority {
   return topic === 'pago' ? 'alta' : 'normal'
+}
+
+/**
+ * Asunto y prioridad de una consulta nueva. Un trámite (arrepentimiento o
+ * baja) lleva el nombre del botón como asunto, para reconocerlo en la
+ * bandeja, y entra urgente: hay que dar el código en 24 horas.
+ */
+export function newTicketHeadline(input: {
+  topic: SupportTopic
+  message: string
+  request?: SupportRequest
+}): { subject: string; priority: SupportPriority } {
+  if (input.request) return { subject: REQUEST_INFO[input.request].subject, priority: 'urgente' }
+  return {
+    subject: subjectFrom(input.message, input.topic),
+    priority: initialPriority(input.topic),
+  }
 }
 
 export class SupportRuleError extends Error {

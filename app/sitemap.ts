@@ -19,6 +19,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${url}/nosotros`, changeFrequency: 'yearly', priority: 0.4 },
     { url: `${url}/marcas`, changeFrequency: 'monthly', priority: 0.5 },
     { url: `${url}/contacto`, changeFrequency: 'yearly', priority: 0.4 },
+    { url: `${url}/arrepentimiento`, changeFrequency: 'yearly', priority: 0.3 },
+    { url: `${url}/baja`, changeFrequency: 'yearly', priority: 0.2 },
     { url: `${url}/mi-ribbly`, changeFrequency: 'yearly', priority: 0.3 },
     ...legalDocs.map((d) => ({
       url: `${url}/legales/${d.slug}`,

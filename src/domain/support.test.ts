@@ -6,6 +6,8 @@ import {
   initialPriority,
   isOverdue,
   NewTicketSchema,
+  newTicketHeadline,
+  requestMessage,
   shouldNotifyCustomer,
   shouldNotifyTeam,
   statusAfterAgentMessage,
@@ -230,5 +232,48 @@ describe('dispositivo', () => {
     ).toBe('Windows · Edge 129')
     expect(describeDevice(undefined)).toBeNull()
     expect(describeDevice('curl/8.0')).toBeNull()
+  })
+})
+
+describe('trámites de arrepentimiento y baja', () => {
+  it('entran urgentes y con el nombre del botón como asunto', () => {
+    expect(
+      newTicketHeadline({ topic: 'pago', message: 'Pido revocar', request: 'arrepentimiento' }),
+    ).toEqual({ subject: 'Botón de arrepentimiento', priority: 'urgente' })
+    expect(newTicketHeadline({ topic: 'pago', message: 'x', request: 'baja' })).toEqual({
+      subject: 'Botón de baja de servicio',
+      priority: 'urgente',
+    })
+  })
+
+  it('una consulta común sigue como antes', () => {
+    expect(newTicketHeadline({ topic: 'pago', message: 'No me llegó el mail' })).toEqual({
+      subject: 'No me llegó el mail',
+      priority: 'alta',
+    })
+  })
+
+  it('el mensaje lleva el pedido, la operación y el comentario', () => {
+    expect(requestMessage('arrepentimiento', {})).toBe(
+      'Pido revocar mi compra (botón de arrepentimiento).',
+    )
+    expect(
+      requestMessage('baja', { operation: ' 123456 ', comment: ' Borren las fotos, gracias ' }),
+    ).toBe(
+      'Pido la baja del servicio (botón de baja de servicio).\nN.º de operación de Mercado Pago: 123456\n\nBorren las fotos, gracias',
+    )
+  })
+
+  it('el esquema acepta el trámite y rechaza uno desconocido', () => {
+    const base = {
+      topic: 'pago',
+      name: 'Sofi',
+      email: 'sofi@mail.com',
+      message: requestMessage('arrepentimiento', {}),
+    }
+    expect(NewTicketSchema.parse({ ...base, request: 'arrepentimiento' }).request).toBe(
+      'arrepentimiento',
+    )
+    expect(NewTicketSchema.safeParse({ ...base, request: 'reembolso' }).success).toBe(false)
   })
 })

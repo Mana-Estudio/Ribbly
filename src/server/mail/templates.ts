@@ -1,5 +1,6 @@
 import 'server-only'
 import { formatBoxieCode } from '@/domain/boxie'
+import { REQUEST_INFO, type SupportRequest } from '@/domain/support'
 
 /**
  * Plantillas de mails transaccionales. HTML con estilos en línea (lo único que
@@ -163,7 +164,10 @@ export function supportTicketCreatedEmail(p: {
   number: number
   subject: string
   url: string
+  /** Si es un trámite (arrepentimiento o baja): el número es su código de identificación. */
+  request?: SupportRequest
 }): MailContent {
+  if (p.request) return supportRequestCreatedEmail({ ...p, request: p.request })
   const first = p.name.trim().split(/\s+/)[0] ?? ''
   const html = layout({
     preheader: `Tu consulta #${p.number} llegó al equipo de Ribbly`,
@@ -181,6 +185,45 @@ Seguí la conversación acá (link personal):
 ${p.url}
 `
   return { subject: `Recibimos tu consulta #${p.number}`, html, text }
+}
+
+/**
+ * Al cliente: el código de identificación de su trámite de arrepentimiento o
+ * de baja (art. 5 de la Disposición 954/2025: dentro de las 24 horas y por el
+ * mismo medio; acá sale en el momento, en pantalla y por mail).
+ */
+function supportRequestCreatedEmail(p: {
+  name: string
+  number: number
+  url: string
+  request: SupportRequest
+}): MailContent {
+  const first = p.name.trim().split(/\s+/)[0] ?? ''
+  const noun = REQUEST_INFO[p.request].noun
+  const refund =
+    p.request === 'arrepentimiento'
+      ? ' Si corresponde un reintegro, se hace por el mismo medio de pago que usaste.'
+      : ''
+  const html = layout({
+    preheader: `Código de tu trámite de ${noun}: ${p.number}`,
+    reason: SUPPORT_REASON,
+    body: `<p style="font-size:20px;font-weight:bold;margin:0 0 12px">¡Hola${first ? `, ${esc(first)}` : ''}!</p>
+<p>Recibimos tu pedido de <strong>${esc(noun)}</strong>. El código de identificación de tu trámite es:</p>
+<p style="font-size:28px;font-weight:bold;letter-spacing:2px;margin:8px 0 16px">${p.number}</p>
+<p>Una persona del equipo lo revisa y te responde por el chat de tu trámite; te avisamos por acá cuando haya respuesta.${refund}</p>
+${button(p.url, 'Ver mi trámite')}
+<p style="font-size:14px;color:#6b6272">Guardá este mail: el código sirve para cualquier consulta o reclamo sobre el trámite. El link es personal: no lo compartas.</p>`,
+  })
+  const text = `¡Hola${first ? `, ${first}` : ''}!
+
+Recibimos tu pedido de ${noun}. El código de identificación de tu trámite es: ${p.number}
+
+Una persona del equipo lo revisa y te responde por el chat del trámite; te avisamos por mail.${refund}
+
+Seguí el trámite acá (link personal):
+${p.url}
+`
+  return { subject: `Código de tu trámite de ${noun}: ${p.number}`, html, text }
 }
 
 /** Al cliente: el equipo le respondió. */

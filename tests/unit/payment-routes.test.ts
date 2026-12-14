@@ -400,6 +400,37 @@ describe('crear preferencia de pago', () => {
     })
   })
 
+  it('guarda en la orden la versión de los Términos aceptada (cláusula 3.5)', async () => {
+    mockQuote(1500000)
+    mp.createPreference.mockResolvedValue({
+      id: 'p',
+      init_point: 'https://mp/x',
+      sandbox_init_point: '',
+    })
+    await preference(preferenceRequest({ ...validBody, terminos: true }))
+    expect(db.inserted[0]).toMatchObject({ terms_version: '2.0' })
+    expect(String(db.inserted[0]!.terms_accepted_at)).toMatch(/^\d{4}-\d{2}-\d{2}T/)
+  })
+
+  it('una pestaña vieja que no manda la casilla sigue comprando, sin versión', async () => {
+    mockQuote(1500000)
+    mp.createPreference.mockResolvedValue({
+      id: 'p',
+      init_point: 'https://mp/x',
+      sandbox_init_point: '',
+    })
+    const res = await preference(preferenceRequest(validBody))
+    expect(res.status).toBe(200)
+    expect(db.inserted[0]).not.toHaveProperty('terms_version')
+  })
+
+  it('rechaza una casilla de Términos que no sea true', async () => {
+    mockQuote(1500000)
+    const res = await preference(preferenceRequest({ ...validBody, terminos: false }))
+    expect(res.status).toBe(400)
+    expect(db.inserted).toHaveLength(0)
+  })
+
   it('orden gratis (cupón 100%): se aprueba sin MP y va al editor', async () => {
     mockQuote(0, { id: 'c-100', code: 'GRATIS' })
     const res = await preference(preferenceRequest(validBody))

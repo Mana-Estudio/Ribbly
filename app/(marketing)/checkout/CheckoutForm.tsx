@@ -151,6 +151,8 @@ export function CheckoutForm({
         telefono: data.get('phone'),
         // De dónde llegó (anuncio, redes, buscador): para medir qué canal vende.
         atribucion: currentAttribution(),
+        // Tildó los Términos (arriba se corta si no): la orden guarda la versión.
+        terminos: true,
       }),
     }).catch(() => null)
     setBusy(false)

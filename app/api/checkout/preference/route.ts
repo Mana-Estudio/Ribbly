@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
+import { site } from '@/content/site'
 import { parseAttributionPayload } from '@/domain/marketing/attribution'
 import { getPublicSettings } from '@/server/catalog'
 import { quoteCheckout } from '@/server/checkout'
@@ -31,6 +32,10 @@ const Body = z.object({
     .nullable(),
   // El origen de la visita (se valida aparte: si no sirve, la compra sigue igual).
   atribucion: z.unknown().optional(),
+  // La casilla de los Términos (el checkout no deja pagar sin tildarla). Opcional
+  // para no frenar a una pestaña abierta antes del deploy que todavía no la manda:
+  // esa orden queda sin versión, como las anteriores.
+  terminos: z.literal(true).optional(),
 })
 
 /** Guarda de dónde vino la orden. Nunca frena el pago. */
@@ -66,7 +71,7 @@ export async function POST(request: Request) {
     )
   }
 
-  const { tematica, cupon, nombre, email, telefono, plan, atribucion } = parsed.data
+  const { tematica, cupon, nombre, email, telefono, plan, atribucion, terminos } = parsed.data
 
   try {
     const result = await quoteCheckout(tematica, cupon, plan)
@@ -102,6 +107,13 @@ export async function POST(request: Request) {
           buyer_email: email,
           buyer_phone: telefono ?? null,
           payment_provider: provider === 'fake' ? 'fake' : 'mercadopago',
+          // Qué Términos aceptó y cuándo (cláusula 3.5; migración 20261214120000).
+          ...(terminos
+            ? {
+                terms_version: site.legal.termsVersion,
+                terms_accepted_at: new Date().toISOString(),
+              }
+            : {}),
           // Solo con planes (la columna llega con la migración del panel).
           ...(result.plan ? { plan_id: result.plan.id } : {}),
         })

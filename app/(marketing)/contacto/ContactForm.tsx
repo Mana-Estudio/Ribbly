@@ -65,7 +65,7 @@ export function ContactForm() {
           >
             <Icon name="destellos" size={72} />
           </motion.div>
-          <h2 className="mb-3 text-3xl font-semibold text-ink">¡Mensaje Enviado!</h2>
+          <h2 className="mb-3 text-3xl font-semibold text-ink">Mensaje enviado</h2>
           <p className="mb-6 leading-relaxed text-neutral-600">
             Gracias por escribirnos, <strong>{sentTo.name}</strong>.<br />
             Derivamos tu consulta al área correspondiente. Te respondemos a <u>{sentTo.email}</u>.
@@ -85,7 +85,7 @@ export function ContactForm() {
           variants={{ show: { transition: { staggerChildren: 0.06, delayChildren: 0.15 } } }}
         >
           <motion.div variants={item}>
-            <Field label="Nombre Completo" htmlFor="name">
+            <Field label="Nombre" htmlFor="name">
               <Input
                 id="name"
                 name="name"
@@ -97,7 +97,7 @@ export function ContactForm() {
             </Field>
           </motion.div>
           <motion.div variants={item}>
-            <Field label="Email de contacto" htmlFor="email">
+            <Field label="Mail" htmlFor="email">
               <Input
                 id="email"
                 name="email"
@@ -109,7 +109,7 @@ export function ContactForm() {
             </Field>
           </motion.div>
           <motion.div variants={item}>
-            <Field label="¿Con qué área querés hablar?" htmlFor="area">
+            <Field label="Motivo" htmlFor="area">
               <Select
                 id="area"
                 name="area"
@@ -196,7 +196,7 @@ export function ContactForm() {
                 </>
               ) : (
                 <>
-                  <Send className="size-5" aria-hidden /> Enviar Mensaje
+                  <Send className="size-5" aria-hidden /> Enviar
                 </>
               )}
             </Button>

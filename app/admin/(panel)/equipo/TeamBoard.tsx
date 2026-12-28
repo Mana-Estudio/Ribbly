@@ -40,7 +40,7 @@ export function TeamBoard({
   const [copied, setCopied] = useState(false)
 
   return (
-    <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
+    <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
       <Card padded={false}>
         <div className="flex items-center justify-between gap-3 p-5 pb-3 sm:p-6 sm:pb-3">
           <CardHeader

@@ -62,7 +62,7 @@ export function ListingTab({
         : null
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+    <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
       <div className="space-y-5">
         <Card>
           <h3 className="mb-4 font-semibold text-ink">Datos de la temática</h3>

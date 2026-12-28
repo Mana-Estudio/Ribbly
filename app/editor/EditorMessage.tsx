@@ -102,7 +102,7 @@ export function EditorMessage({
                   </div>
                   <span className="flex flex-1 items-center justify-between gap-2 px-3.5 py-3">
                     <span className="leading-tight">
-                      <span className="block text-[11px] font-semibold tracking-wide text-neutral-400 uppercase">
+                      <span className="block text-[11px] font-semibold tracking-wide text-neutral-500 uppercase">
                         Probar
                       </span>
                       <span className="font-semibold text-ink transition-colors group-hover:text-brand">

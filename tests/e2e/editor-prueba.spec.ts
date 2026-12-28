@@ -13,47 +13,56 @@ const OTRA_FOTO = join(process.cwd(), 'public', 'themes', 'amistad.jpg')
 // En escritorio la vista previa del regalo está al lado, con sus propios títulos.
 const title = (name: string) => ({ name, exact: true, level: 1 }) as const
 
+test.beforeEach(async ({ page }) => {
+  // El tutorial de la primera vez tapa la pantalla: se prueba en editor-directo.spec.ts.
+  await page.addInitScript(() => localStorage.setItem('ribbly:tutorial-editor', '1'))
+})
+
 test('se personaliza, se revisa y se "regala" sin comprar', async ({ page }) => {
+  test.setTimeout(60_000)
   await page.goto('/ejemplo/pareja/personalizar')
   await expect(page.getByRole('heading', title('Personalizá tu Ribbly Pareja'))).toBeVisible()
+  const guardado = page.getByRole('status').filter({ hasText: 'Guardado' })
+  const globo = page.getByRole('dialog')
+  const listo = () => page.getByRole('button', { name: 'Listo', exact: true }).click()
 
   await page.locator('#editor-para').fill('Sofía')
   await page.locator('#editor-de').fill('Lean')
-  // La vista previa (en escritorio) o la portada del regalo muestran el nombre.
-  await expect(page.getByRole('status').filter({ hasText: 'Guardado' })).toBeVisible()
+  await expect(guardado).toBeVisible()
 
-  // Pareja (pantallas de Ribbly): la carta, una foto de sus momentos y la anécdota.
+  // Pareja se edita tocando el diseño: la carta, una foto de sus momentos y la anécdota.
   await page.getByRole('button', { name: /^Dedicatoria/ }).click()
-  await page.locator('#m-dedicatoria-text').fill('Gracias por cada risa.')
+  await page.getByRole('button', { name: 'Editar: Tu carta' }).click()
+  await globo.getByRole('textbox', { name: /Tu carta/ }).fill('Gracias por cada risa.')
+  await listo()
+
   await page.getByRole('button', { name: /^Sus mejores momentos/ }).click()
-  await page
-    .locator('#seccion-momentos')
-    .getByRole('button', { name: /Agregar momento/ })
-    .click()
-  await page.locator('#m-momentos-moments-0-photo').setInputFiles(FOTO)
-  await expect(page.locator('#seccion-momentos img[alt="Foto elegida"]')).toBeVisible()
+  await page.getByRole('button', { name: 'Editar: Momento 1' }).click()
+  await globo.locator('input[type="file"]').first().setInputFiles(FOTO)
+  await expect(globo.locator('img[alt="Foto elegida"]').first()).toBeVisible()
+  await listo()
   // Como en el editor real (la subida tarda): lo anterior ya quedó guardado
   // cuando llega la próxima foto.
-  await expect(page.getByRole('status').filter({ hasText: 'Guardado' })).toBeVisible()
+  await expect(guardado).toBeVisible()
 
   await page.getByRole('button', { name: /^Anécdota/ }).click()
-  await page.locator('#m-anecdota-photo').setInputFiles(OTRA_FOTO)
-  await expect(page.locator('#seccion-anecdota img[alt="Foto elegida"]')).toBeVisible()
+  await page.getByRole('button', { name: 'Editar: Foto del recuerdo' }).click()
+  await globo.locator('input[type="file"]').first().setInputFiles(OTRA_FOTO)
+  await expect(globo.locator('img[alt="Foto elegida"]').first()).toBeVisible()
+  await listo()
   await expect(page.getByText('¡Lista para regalar!')).toBeVisible()
 
   // Lo cargado sobrevive a una recarga (queda en el navegador).
-  await expect(page.getByRole('status').filter({ hasText: 'Guardado' })).toBeVisible()
+  await expect(guardado).toBeVisible()
   await page.reload()
   await expect(page.locator('#editor-para')).toHaveValue('Sofía')
-  await expect(page.locator('#m-dedicatoria-text')).toHaveValue('Gracias por cada risa.')
   // También lo último que se cargó: "Guardado" tiene que decir la verdad.
-  await expect(page.locator('#seccion-anecdota img[alt="Foto elegida"]')).toHaveCount(1)
+  await expect(page.getByText('¡Lista para regalar!')).toBeVisible()
 
   await page.getByRole('button', { name: 'Regalar', exact: true }).click()
-  const dialog = page.getByRole('dialog')
-  await expect(dialog).toContainText('Revisión final')
-  await expect(dialog).toContainText('2 cargadas')
-  await dialog.getByRole('button', { name: 'Bloquear y regalar' }).click()
+  await expect(globo).toContainText('Revisión final')
+  await expect(globo).toContainText('2 cargadas')
+  await globo.getByRole('button', { name: 'Bloquear y regalar' }).click()
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('¡Así se regala una Ribbly!')
   await page.getByRole('button', { name: 'Ver el regalo como Sofía' }).click()

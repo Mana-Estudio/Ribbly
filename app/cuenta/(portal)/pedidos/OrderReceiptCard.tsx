@@ -93,7 +93,7 @@ export function OrderReceiptCard({ order }: { order: CustomerOrderReceipt }) {
                 </span>
               )}
             </h2>
-            <p className="text-xs text-neutral-400">
+            <p className="text-xs text-neutral-500">
               {order.date} · {order.time} hs
             </p>
           </div>
@@ -104,7 +104,7 @@ export function OrderReceiptCard({ order }: { order: CustomerOrderReceipt }) {
             <p className="font-display text-xl font-bold tracking-tight text-ink sm:text-2xl">
               ${formatPrice(order.amount)}
             </p>
-            <p className="text-[11px] text-neutral-400">
+            <p className="text-[11px] text-neutral-500">
               {order.paymentProvider === 'mercadopago' ? 'Mercado Pago' : 'Online'}
             </p>
           </div>
@@ -175,7 +175,7 @@ export function OrderReceiptCard({ order }: { order: CustomerOrderReceipt }) {
                     <span className="mt-1 font-mono text-sm font-semibold text-neutral-600">
                       #{order.id}
                     </span>
-                    <span className="mt-1 block text-[10px] text-neutral-400">Orden Ribbly</span>
+                    <span className="mt-1 block text-[10px] text-neutral-500">Orden Ribbly</span>
                   </div>
                 )}
 
@@ -188,7 +188,7 @@ export function OrderReceiptCard({ order }: { order: CustomerOrderReceipt }) {
                     <CreditCard className="size-4 shrink-0 text-brand" />
                     <span className="font-semibold text-ink">{order.paymentMethodDetail}</span>
                   </div>
-                  <span className="mt-1 block text-[10px] text-neutral-400">
+                  <span className="mt-1 block text-[10px] text-neutral-500">
                     {order.isPaid ? 'Aprobado' : order.status}
                   </span>
                 </div>

@@ -45,7 +45,7 @@ export default async function LegalPage({ params }: PageProps<'/legales/[slug]'>
           </span>
         </LiftLink>
         <h1 className="font-display text-4xl font-bold text-ink">{doc.title}</h1>
-        <p className="mt-2 text-sm text-neutral-400">
+        <p className="mt-2 text-sm text-neutral-500">
           Última actualización:{' '}
           {new Date(`${doc.updated}T12:00:00-03:00`).toLocaleDateString('es-AR', {
             dateStyle: 'long',

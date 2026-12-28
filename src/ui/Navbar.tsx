@@ -144,7 +144,7 @@ export function Navbar({ session }: { session?: { name: string; avatarUrl?: stri
                 size="sm"
                 className="h-10 px-3.5 text-xs font-semibold text-neutral-600 hover:text-ink"
               >
-                <User className="size-4 text-neutral-500" aria-hidden /> Mi Cuenta
+                <User className="size-4 text-neutral-500" aria-hidden /> Mi cuenta
               </ButtonLink>
             )}
             <ButtonLink href="/galeria" size="sm" className="h-10 px-5">
@@ -359,7 +359,7 @@ function MobileMenu({
                 onClick={onClose}
                 className="text-base"
               >
-                <User className="size-5" aria-hidden /> Mi Cuenta
+                <User className="size-5" aria-hidden /> Mi cuenta
               </ButtonLink>
             )}
             <ButtonLink href="/galeria" size="lg" block onClick={onClose}>

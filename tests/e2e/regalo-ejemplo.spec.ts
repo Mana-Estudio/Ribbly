@@ -5,11 +5,11 @@ import { expect, test } from '@playwright/test'
  * prueba de humo de que una temática publicada se renderiza completa.
  */
 
-for (const [slug, portada] of [
-  ['pareja', 'Este regalo especial es para...'],
-  ['amistad', 'FRIENDSHIP EDITION'],
+for (const [slug, portada, pantallas] of [
+  ['pareja', 'Este regalo especial es para...', 28],
+  ['amistad', 'FRIENDSHIP EDITION', 29],
   // Cumpleaños usa las pantallas nuevas de Ribbly (portada con la torta).
-  ['cumpleanos', 'Hoy es un día especial para...'],
+  ['cumpleanos', 'Hoy es un día especial para...', 28],
 ] as const) {
   test(`la Ribbly de ejemplo de ${slug} se recorre con los botones`, async ({ page }) => {
     await page.goto(`/ejemplo/${slug}`)
@@ -20,8 +20,8 @@ for (const [slug, portada] of [
     await expect(activa).toContainText(portada)
     await expect(activa).toContainText('Sofía')
 
-    // 20 segmentos de progreso: las 20 pantallas de cada temática.
-    await expect(page.locator('.bx-progress-segment')).toHaveCount(20)
+    // Un segmento de progreso por pantalla (con los capítulos del hilo de la historia).
+    await expect(page.locator('.bx-progress-segment')).toHaveCount(pantallas)
     await expect(page.getByRole('link', { name: 'Quiero la mía' })).toHaveAttribute(
       'href',
       `/checkout?tematica=${slug}`,

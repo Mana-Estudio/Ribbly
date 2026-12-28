@@ -90,7 +90,7 @@ export function UtmBuilder({
   )
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <div className="space-y-4">
         <Field label="Dónde se publica" htmlFor="u-preset">
           <Select

@@ -174,7 +174,7 @@ export function ImportSheet({
                 {names.map((name) => (
                   <li
                     key={name}
-                    className="grid gap-2 rounded-2xl border border-line p-3 sm:grid-cols-[minmax(0,1fr)_260px] sm:items-center"
+                    className="grid grid-cols-1 gap-2 rounded-2xl border border-line p-3 sm:grid-cols-[minmax(0,1fr)_260px] sm:items-center"
                   >
                     <span className="truncate text-sm font-medium text-ink" title={name}>
                       {name}

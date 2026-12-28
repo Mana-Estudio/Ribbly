@@ -145,7 +145,7 @@ export default async function OrderPage({ params }: PageProps<'/admin/ventas/[id
         />
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-5">
           <Card>
             <CardHeader icon={<Receipt />} title="La compra" />

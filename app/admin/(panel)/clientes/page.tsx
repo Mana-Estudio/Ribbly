@@ -85,7 +85,7 @@ export default async function CustomersPage({ searchParams }: PageProps<'/admin/
         <Mini label="Iniciaron y no compraron" value={summary.abandoned} hint="posibles clientes" />
       </div>
 
-      <div className="grid gap-5 2xl:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="grid grid-cols-1 gap-5 2xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0">
           <div className="mb-4 flex flex-col gap-3">
             <StatusTabs

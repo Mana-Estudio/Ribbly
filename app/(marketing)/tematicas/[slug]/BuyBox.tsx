@@ -115,7 +115,7 @@ export function BuyBox({
           layout="position"
           className={cn(
             'relative font-display font-bold transition-[color,font-size] duration-500',
-            active ? 'text-lg text-neutral-400' : 'text-[32px] text-ink',
+            active ? 'text-lg text-neutral-500' : 'text-[32px] text-ink',
           )}
           transition={spring.soft}
         >
@@ -142,7 +142,7 @@ export function BuyBox({
           )}
         </AnimatePresence>
         {!active && plans.length === 1 && plan?.compareAtCents && (
-          <s className="text-lg text-neutral-400">{formatPrice(plan.compareAtCents)}</s>
+          <s className="text-lg text-neutral-500">{formatPrice(plan.compareAtCents)}</s>
         )}
       </div>
       {plans.length === 1 && plan && (
@@ -298,7 +298,7 @@ function PlanPicker({
                   {formatPrice(p.priceCents)}
                 </span>
                 {p.compareAtCents && (
-                  <span className="block text-xs text-neutral-400 line-through">
+                  <span className="block text-xs text-neutral-500 line-through">
                     {formatPrice(p.compareAtCents)}
                   </span>
                 )}

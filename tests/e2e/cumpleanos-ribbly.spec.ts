@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 /**
- * La Ribbly de Cumpleaños (base de pantallas: 20 pantallas / 34 vistas),
+ * La Ribbly de Cumpleaños (base de pantallas: 20 pantallas / 34 vistas, más los capítulos del hilo),
  * recorrida como la recibe quien cumple: se soplan las velas, se abre la
  * tarjeta, se juega la trivia (sin premio y con premio), sale el jackpot, se
  * canjea un vale, se piden los deseos, se guarda la cápsula, se rompe la
@@ -13,7 +13,7 @@ const activa = (page: Page) => page.locator('.bx-slide.is-active')
 /** Avanza hasta la slide cuyo contenido tiene ese texto. */
 async function irHasta(page: Page, texto: string | RegExp) {
   const siguiente = page.getByRole('button', { name: 'Slide siguiente' })
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < 30; i++) {
     if (await activa(page).getByText(texto).first().isVisible()) return
     await siguiente.click()
     // La slide activa cambia al instante; solo se espera a que se monte.
@@ -34,7 +34,7 @@ async function tocar(page: Page, nombre: string | RegExp) {
   await boton.click({ force: true })
 }
 
-// Hay que pasar hasta 19 pantallas animadas: más margen que el de por defecto.
+// Hay que pasar hasta 28 pantallas animadas: más margen que el de por defecto.
 test.describe.configure({ timeout: 90_000 })
 
 test.beforeEach(async ({ page }) => {
@@ -45,7 +45,7 @@ test.beforeEach(async ({ page }) => {
 test('la portada: se soplan las velas de la edad', async ({ page }) => {
   await irHasta(page, 'Hoy es un día especial para...')
   await expect(activa(page)).toContainText('Sofía')
-  await expect(page.getByRole('img', { name: 'Torta con velas del 28' })).toBeVisible()
+  await expect(page.getByRole('img', { name: /con velas del 28$/ })).toBeVisible()
 
   await tocar(page, 'Soplar las velitas')
   await expect(activa(page)).toContainText('¡Deseo pedido!')

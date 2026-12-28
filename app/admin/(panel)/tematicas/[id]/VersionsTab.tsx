@@ -25,7 +25,7 @@ export function VersionsTab({
   restoring: boolean
 }) {
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
       <Card>
         {versions.length === 0 ? (
           <EmptyState

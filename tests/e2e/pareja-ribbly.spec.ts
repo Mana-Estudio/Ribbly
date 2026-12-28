@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 /**
- * La Ribbly de Pareja (base de pantallas de Pareja: 20 pantallas / 34 vistas),
+ * La Ribbly de Pareja (base de pantallas de Pareja: 20 pantallas / 34 vistas, más los capítulos del hilo),
  * recorrida como la recibe la otra persona: se abre el regalo, la carta sale
  * del sobre, se juega la trivia, se canjea un vale, se responde la gratitud,
  * se escribe el diario, se parte la galletita y se abre el regalo sorpresa.
@@ -11,7 +11,7 @@ const activa = (page: Page) => page.locator('.bx-slide.is-active')
 
 async function irHasta(page: Page, texto: string | RegExp) {
   const siguiente = page.getByRole('button', { name: 'Slide siguiente' })
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < 30; i++) {
     if (await activa(page).getByText(texto).first().isVisible()) return
     await siguiente.click()
     await page.waitForTimeout(250)

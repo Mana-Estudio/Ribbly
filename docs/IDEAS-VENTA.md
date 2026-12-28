@@ -8,8 +8,8 @@ Cada idea dice **qué problema resuelve**, **qué hacer** y una estimación de i
 
 Lo que ya funciona bien y conviene cuidar:
 
-- La home vende desde la primera pantalla: el armador "¿Para quién es?" con vista previa, la cinta
-  de compras reales con Mercado Pago y "+3.000 Ribblys regaladas".
+- La home vende desde la primera pantalla: el armador "¿Para quién es?" con vista previa y el
+  precio de verdad, con "Pagás con Mercado Pago" al lado del botón.
 - La ficha explica los planes con lo que incluye cada uno en esa temática y tiene barra de compra
   fija en el celular.
 - Después de pagar, Mercado Pago devuelve directo al editor (sin pasar por un mail).

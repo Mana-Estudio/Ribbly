@@ -167,7 +167,7 @@ export function CustomerDashboard({ name, data }: { name: string; data: Customer
                   {/* Encabezado de la tarjeta */}
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <span className="font-mono text-[11px] font-semibold text-neutral-400">
+                      <span className="font-mono text-[11px] font-semibold text-neutral-500">
                         {boxie.code}
                       </span>
                       <h3 className="font-display text-lg font-bold text-ink">{boxie.themeName}</h3>

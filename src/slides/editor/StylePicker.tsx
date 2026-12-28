@@ -79,10 +79,11 @@ export function StyleSection({
               whileTap={{ scale: 0.97 }}
               onClick={() => onChange(option.value)}
               className={cn(
-                'flex items-center gap-2 rounded-2xl bg-white p-1.5 text-left text-[13px] leading-tight font-semibold ring-2 transition',
+                'flex min-h-11 items-center gap-2 rounded-2xl bg-white p-1.5 text-left text-[13px] leading-tight font-semibold ring-2 transition',
                 on
                   ? 'text-ink ring-brand'
                   : 'text-neutral-600 ring-neutral-100 hover:ring-neutral-200',
+                !option.swatch && !option.font && 'px-3',
               )}
             >
               <OptionMark option={option} />
@@ -109,7 +110,7 @@ export function ShuffleButton({ onClick }: { onClick(): void }) {
   )
 }
 
-/** La muestra de una opción: sus colores, su tipografía o su inicial. */
+/** La muestra de una opción: sus colores o su tipografía. Si no tiene, alcanza con el nombre. */
 function OptionMark({ option }: { option: StyleOption }) {
   const box = 'size-8 shrink-0 rounded-lg'
   if (option.swatch) {
@@ -123,13 +124,14 @@ function OptionMark({ option }: { option: StyleOption }) {
       />
     )
   }
+  if (!option.font) return null
   return (
     <span
       className={cn(box, 'grid place-items-center bg-brand/10 text-sm font-bold text-brand')}
-      style={option.font ? { fontFamily: option.font } : undefined}
+      style={{ fontFamily: option.font }}
       aria-hidden
     >
-      {option.font ? 'Aa' : option.label.slice(0, 1)}
+      Aa
     </span>
   )
 }

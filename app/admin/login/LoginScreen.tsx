@@ -199,51 +199,45 @@ export function LoginScreen({
                     aria-invalid={state.error ? true : undefined}
                   />
                 </Field>
-                <Field
-                  label={
-                    <span className="flex items-center justify-between">
-                      <span>Clave</span>
+                {/* El botón va afuera de la etiqueta: adentro, tocar "Clave" abría la recuperación. */}
+                <div className="relative">
+                  <Field label="Clave" htmlFor="password">
+                    <div className="relative">
+                      <Input
+                        ref={passwordRef}
+                        id="password"
+                        name="password"
+                        type={show ? 'text' : 'password'}
+                        autoComplete="current-password"
+                        required
+                        className="pr-12"
+                        aria-invalid={state.error ? true : undefined}
+                      />
                       <button
                         type="button"
-                        onClick={(e) => {
-                          e.preventDefault()
-                          e.stopPropagation()
-                          setDefaultResetEmail(emailRef.current?.value || state.email || '')
-                          setShowForgot(true)
-                        }}
-                        className="text-xs font-semibold text-brand normal-case transition-colors hover:text-brand-dark hover:underline"
+                        onClick={() => setShow((s) => !s)}
+                        className="absolute top-1/2 right-2 grid size-9 -translate-y-1/2 place-items-center rounded-full text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-ink"
+                        aria-label={show ? 'Ocultar clave' : 'Mostrar clave'}
                       >
-                        ¿Olvidaste tu clave?
+                        {show ? (
+                          <EyeOff className="size-4" aria-hidden />
+                        ) : (
+                          <Eye className="size-4" aria-hidden />
+                        )}
                       </button>
-                    </span>
-                  }
-                  htmlFor="password"
-                >
-                  <div className="relative">
-                    <Input
-                      ref={passwordRef}
-                      id="password"
-                      name="password"
-                      type={show ? 'text' : 'password'}
-                      autoComplete="current-password"
-                      required
-                      className="pr-12"
-                      aria-invalid={state.error ? true : undefined}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShow((s) => !s)}
-                      className="absolute top-1/2 right-2 grid size-9 -translate-y-1/2 place-items-center rounded-full text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-ink"
-                      aria-label={show ? 'Ocultar clave' : 'Mostrar clave'}
-                    >
-                      {show ? (
-                        <EyeOff className="size-4" aria-hidden />
-                      ) : (
-                        <Eye className="size-4" aria-hidden />
-                      )}
-                    </button>
-                  </div>
-                </Field>
+                    </div>
+                  </Field>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDefaultResetEmail(emailRef.current?.value || state.email || '')
+                      setShowForgot(true)
+                    }}
+                    className="absolute top-0 right-0 text-xs font-semibold text-brand normal-case transition-colors hover:text-brand-dark hover:underline"
+                  >
+                    ¿Olvidaste tu clave?
+                  </button>
+                </div>
 
                 <label className="flex cursor-pointer items-center gap-3 text-sm text-neutral-600 select-none">
                   <input type="checkbox" name="remember" className="size-4 rounded accent-brand" />

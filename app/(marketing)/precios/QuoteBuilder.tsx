@@ -184,7 +184,7 @@ export function QuoteBuilder({
   return (
     <div
       ref={root}
-      className="mx-auto grid max-w-6xl items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-8"
+      className="mx-auto grid max-w-6xl grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-8"
     >
       <div className="space-y-5">
         <Step
@@ -195,7 +195,7 @@ export function QuoteBuilder({
           <div
             role="radiogroup"
             aria-label="Temática"
-            className="-mx-1 flex [scrollbar-width:none] gap-2 overflow-x-auto px-1 pt-1 pb-2 [&::-webkit-scrollbar]:hidden"
+            className="-mx-1 flex [scrollbar-width:none] gap-2 overflow-x-auto px-1 pt-2 pb-2 [&::-webkit-scrollbar]:hidden"
           >
             {themes.map((t) => {
               const on = t.slug === slug

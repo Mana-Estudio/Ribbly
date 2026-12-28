@@ -133,7 +133,7 @@ export function Generator({ plans, existingSlugs }: { plans: Plan[]; existingSlu
   return (
     <div className="space-y-6">
       <Card>
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
           <div>
             <label
               htmlFor="lista"

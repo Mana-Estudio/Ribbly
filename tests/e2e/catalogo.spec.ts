@@ -79,3 +79,13 @@ test('las rutas del prototipo redirigen', async ({ request }) => {
   const producto = await request.get('/producto/pareja', { maxRedirects: 0 })
   expect(producto.headers().location).toContain('/tematicas/pareja')
 })
+
+test('en el celular, nada del cotizador de precios queda cortado', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  await page.goto('/precios')
+  const titulo = page.getByRole('heading', { name: 'Elegí la temática' })
+  await expect(titulo).toBeVisible()
+  // La página recorta lo que sobra (overflow-x-clip): sin medir, el corte no se nota.
+  const ancho = await titulo.locator('xpath=ancestor::section[1]').evaluate((e) => e.clientWidth)
+  expect(ancho).toBeLessThanOrEqual(360)
+})

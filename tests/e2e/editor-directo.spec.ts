@@ -9,14 +9,19 @@ import { expect, test, type Page } from '@playwright/test'
 
 const activa = (page: Page) => page.locator('.bx-slide.is-active')
 
-async function irA(page: Page, pantalla: number) {
-  await page.getByRole('combobox', { name: 'Ir a la pantalla' }).selectOption(String(pantalla - 1))
-  await expect(page.getByText(`Pantalla ${pantalla} de 20`)).toBeVisible()
+async function irA(page: Page, pantalla: string) {
+  const lista = page.getByRole('combobox', { name: 'Ir a la pantalla' })
+  const opcion = lista.locator('option', { hasText: pantalla })
+  const nombre = await opcion.innerText()
+  await lista.selectOption({ label: nombre })
+  await expect(page.getByText(`Pantalla ${parseInt(nombre, 10)} de`)).toBeVisible()
 }
 
 test.describe.configure({ timeout: 60_000 })
 
 test.beforeEach(async ({ page }) => {
+  // El tutorial de la primera vez tapa la pantalla: tiene su propio test, abajo.
+  await page.addInitScript(() => localStorage.setItem('ribbly:tutorial-editor', '1'))
   await page.goto('/ejemplo/cumpleanos/personalizar')
   await expect(
     page.getByRole('heading', { name: 'Personalizá tu Ribbly Cumpleaños' }),
@@ -24,7 +29,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('el nombre se cambia tocándolo en la portada', async ({ page }) => {
-  await irA(page, 2)
+  await irA(page, 'El festejo')
   await page.getByRole('button', { name: 'Editar: Para quién es' }).click()
   await page.getByRole('dialog', { name: 'Para quién es' }).getByRole('textbox').fill('Martu')
   await expect(activa(page)).toContainText('Martu')
@@ -35,7 +40,7 @@ test('el nombre se cambia tocándolo en la portada', async ({ page }) => {
 })
 
 test('la edición cumple: el saludo en vivo y los dos diseños', async ({ page }) => {
-  await irA(page, 3)
+  await irA(page, 'Edición cumple')
   await page.getByRole('button', { name: 'Editar: El saludo' }).click()
   await page
     .getByRole('dialog', { name: 'El saludo' })
@@ -52,7 +57,7 @@ test('la edición cumple: el saludo en vivo y los dos diseños', async ({ page }
 test('los 10 deseos: el diseño Noche trae las razones y cada nota se edita tocándola', async ({
   page,
 }) => {
-  await irA(page, 14)
+  await irA(page, '10 deseos')
   await page.getByRole('radio', { name: /Noche dorada/ }).click()
   await expect(activa(page)).toContainText('razones')
   await expect(activa(page)).toContainText('Por tu forma de mirarme')
@@ -60,4 +65,27 @@ test('los 10 deseos: el diseño Noche trae las razones y cada nota se edita toc�
   await page.getByRole('button', { name: 'Editar: Nota #1', exact: true }).click()
   await page.getByRole('dialog', { name: 'Nota #1' }).getByRole('textbox').fill('Por tu risa')
   await expect(activa(page)).toContainText('Por tu risa')
+})
+
+test.describe('la primera vez', () => {
+  test('aparece el tutorial, se puede saltar y no vuelve', async ({ page, context }) => {
+    // Página nueva: sin la marca que pone el beforeEach.
+    const nueva = await context.newPage()
+    await page.evaluate(() => localStorage.removeItem('ribbly:tutorial-editor'))
+    await nueva.goto('/ejemplo/cumpleanos/personalizar')
+    const saltar = nueva.getByRole('button', { name: 'Saltar el tutorial' })
+    await expect(saltar).toBeVisible({ timeout: 10_000 })
+    await saltar.click()
+    await expect(saltar).toBeHidden()
+
+    await nueva.reload()
+    await expect(
+      nueva
+        .getByRole('button', { name: 'Editar: El saludo' })
+        .or(nueva.getByRole('combobox', { name: 'Ir a la pantalla' }))
+        .first(),
+    ).toBeVisible()
+    await nueva.waitForTimeout(3000)
+    await expect(saltar).toBeHidden()
+  })
 })

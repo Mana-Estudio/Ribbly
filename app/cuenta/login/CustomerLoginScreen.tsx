@@ -176,7 +176,7 @@ export function CustomerLoginScreen({
           {/* Divisor */}
           <div className="relative my-6 flex items-center justify-center">
             <div className="absolute inset-x-0 top-1/2 border-t border-line" aria-hidden />
-            <span className="relative bg-white px-3 text-xs font-semibold whitespace-nowrap text-neutral-400">
+            <span className="relative bg-white px-3 text-xs font-semibold whitespace-nowrap text-neutral-500">
               o con tu mail
             </span>
           </div>

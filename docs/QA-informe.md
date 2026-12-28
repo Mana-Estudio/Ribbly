@@ -6,30 +6,16 @@ rompe un flujo o se ve roto en el celular · **P2** empeora la experiencia · **
 
 ## Última auditoría
 
-- Fecha: 2026-12-11 · Commit: `afd0a2b` · Modo: rapida (base `03d876a`, 6 commits: trivia que
-  ya no rompe el editor, lápiz de la carta, deslizar a los costados en el editor, áreas
-  táctiles de 44 px) · Gasto: ~50k tokens estimados (presupuesto 40k; se pasó por simular el
-  deslizamiento en el editor y descartar una sospecha de CSP)
-- Gates: 8/8 ✓ (formato solo marcó una nota local sin versionar) · 729 tests en 66 archivos ·
-  build demo en 67 s
-- Cubierto: regresiones R1, R4, R5, R7, R8, R9 y R10 sobre el diff (`salvage.ts`,
-  `SlideGuard.tsx`, `EditorCrash.tsx`, los `error.tsx`, `SchemaForm.tsx` con `field.choice`,
-  `use-swipe.ts`, CSS de áreas táctiles: todos los `::before` tienen padre posicionado); las 28
-  slides de `/ejemplo/pareja` a 360×740 con `__qaSlides()` (sin scroll horizontal, cortados ni
-  tapados; «Me gusta» marcó 42 px en plena animación de entrada y mide 44 quieto); editor de
-  prueba `/ejemplo/pareja/personalizar` a 360×740: deslizar a la izquierda avanza, a la derecha
-  vuelve, en vertical baja la página (`touch-action: pan-y`), con toques simulados; consola sin
-  errores ni avisos de hidratación en las dos páginas (solo el 404 conocido de
-  speed-insights); CSP igual en `/ejemplo/pareja`, `/ejemplo/pareja/personalizar` y `/editor`.
-- Línea de base de rendimiento (auditoría del 2026-12-10, build demo local, 390×844): home con
-  514 KB de JS comprimido, 151 KB de imágenes y LCP de 264 ms (el logo de la barra).
-- No verificado: editor real (`/editor`, necesita una Ribbly pagada; lo cubre el E2E
-  `editor-real` de CI); el lápiz de la carta y la trivia con un dato fuera de regla a mano en el
-  navegador (los cubren `salvage.test.ts`, `form-values.test.ts` y `SchemaForm.test.tsx`, en
-  verde); el deslizamiento con un dedo real (se probó con eventos táctiles simulados); E2E de
-  Playwright (no se corrieron); anchos de 768, 1024 y 1440; producción (modo `prod`); contraste
-  de los textos chicos de la cuponera, la cartelera y la revista (pendiente de la auditoría
-  anterior).
+- Fecha: 2026-12-28 · Base `a6d81ae` · Modo: completa, antes de salir a producción.
+- Gates: 7/7 ✓ · build demo ✓ · E2E de Playwright con Firefox en escritorio y celular (sin los de
+  `editor-real`, que necesitan Supabase local y corren en el CI).
+- Cubierto: código de pagos, checkout, mails, cuenta, recordatorios, editor y reproductor; 25 páginas
+  a 360 px (scroll horizontal, contenido recortado, contraste, consola); home, galería, fichas,
+  precios, checkout y ejemplos a 375 y 1280 px; volumen de las cuatro músicas medido fuera de línea.
+- Encontrado y arreglado: ver los mensajes de los commits del 2026-12-28.
+- Queda a mano: el rosa de la marca sobre blanco da 3,4:1 (AA pide 4,5:1 en texto chico): es una
+  decisión de marca. La música se midió, no se escuchó.
+- No verificado: un pago real, los mails en una casilla real y Safari en un iPhone.
 
 ## Hallazgos
 
@@ -49,3 +35,4 @@ rompe un flujo o se ve roto en el celular · **P2** empeora la experiencia · **
 - 2026-12-10 · arreglos · `52056d1` · QA-002 a QA-005 arreglados con un `::before` invisible; medido en las 28 slides de Pareja y de Cumpleaños a 360×740: ningún control por debajo de 44 px
 - 2026-12-11 · rapida · `afd0a2b` · P0 0 · P1 0 · P2 0 · P3 2 · regresiones 0 · QA-001 sigue abierto (los datos legales siguen sin completar en `src/content/site.ts`)
 - 2026-12-11 · arreglos · `e5e0b49` · QA-006 (flechas y una sola parada de Tab en los círculos de elegir) y QA-007 (logo del editor 57×64) arreglados; probado en el editor de prueba a 360×740 con teclas reales: la flecha saltea la opción vacía y da la vuelta, y Tab sale del círculo marcado al campo de texto. Test nuevo: `nextFilled` en `form-values.test.ts` y las paradas de Tab en `SchemaForm.test.tsx`
+- 2026-12-28 · completa · base `a6d81ae` · P0 0 abiertos · P1 0 abiertos · el cotizador de `/precios` se cortaba en el celular y no lo marcaba `__qa()` (la página recorta con `overflow-x-clip`): ahora lo cubre un E2E

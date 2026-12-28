@@ -51,8 +51,27 @@ function writeFlag(key: string, on: boolean) {
   }
 }
 
+/** true mientras se baja por la página: con un gesto para arriba vuelve a false. */
+function useScrollingDown(enabled: boolean): boolean {
+  const [down, setDown] = useState(false)
+  useEffect(() => {
+    if (!enabled) return
+    let last = window.scrollY
+    const onScroll = () => {
+      const y = window.scrollY
+      if (Math.abs(y - last) < 12) return
+      setDown(y > last && y > 80)
+      last = y
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [enabled])
+  return enabled && down
+}
+
 /**
- * El botón de ayuda: fijo abajo a la izquierda en todo el sitio, el editor y
+ * El botón de ayuda: fijo abajo (en el celular a la derecha, y se corre
+ * mientras se baja leyendo, para no tapar los textos) en todo el sitio, el editor y
  * el editor de prueba (no en el regalo). Abre un chat para mandar una
  * consulta sobre una Ribbly, un error o un pago, y seguir la conversación con
  * el equipo en vivo.
@@ -82,6 +101,7 @@ export function SupportWidget({
   const [direction, setDirection] = useState(1)
   const [hovered, setHovered] = useState(false)
   const fab = useRef<HTMLButtonElement>(null)
+  const scrollingDown = useScrollingDown(!desktop)
   const center = useSupportCenter({ enabled: open || known })
   // /soporte ya es el centro de soporte: ahí el botón sobra.
   const hiddenHere = pathname.startsWith('/soporte')
@@ -277,8 +297,9 @@ export function SupportWidget({
 
       <div
         className={cn(
-          'fixed left-4 z-[60] transition-[bottom] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:left-6',
+          'fixed right-3 z-[60] transition-[bottom,translate,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus-within:translate-y-0 focus-within:opacity-100 sm:right-auto sm:left-6',
           docked && 'max-lg:hidden',
+          scrollingDown && unread === 0 && !open && 'pointer-events-none translate-y-6 opacity-0',
         )}
         style={{ bottom: offset }}
       >
@@ -298,7 +319,7 @@ export function SupportWidget({
           aria-expanded={open}
           aria-controls={open ? panelId : undefined}
           className={cn(
-            'relative flex h-14 items-center overflow-hidden rounded-full text-white shadow-[0_14px_34px_-8px_rgba(244,78,99,0.6)] outline-offset-4',
+            'relative flex h-12 items-center overflow-hidden rounded-full text-white shadow-[0_14px_34px_-8px_rgba(244,78,99,0.6)] outline-offset-4 sm:h-14',
             open ? 'bg-ink' : 'bg-brand',
             !desktop && open && 'hidden',
           )}
@@ -308,7 +329,7 @@ export function SupportWidget({
           whileTap={{ scale: 0.92 }}
           transition={spring.bouncy}
         >
-          <span className="grid size-14 shrink-0 place-items-center">
+          <span className="grid size-12 shrink-0 place-items-center sm:size-14">
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.span
                 key={open ? 'x' : 'chat'}

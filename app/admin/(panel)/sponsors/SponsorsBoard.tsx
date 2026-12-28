@@ -204,7 +204,7 @@ export function SponsorsBoard({
           />
         </Card>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-3">
           {shown.map((s, i) => (
             <SponsorCard key={s.id} sponsor={s} index={i} onEdit={() => setEditing(toInput(s))} />
           ))}
@@ -238,7 +238,7 @@ function SponsorCard({
   const phone = s.contactPhone.replace(/[^\d]/g, '')
   return (
     <motion.article
-      className="flex flex-col rounded-[22px] border border-line bg-white p-5"
+      className="flex min-w-0 flex-col rounded-[22px] border border-line bg-white p-5"
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: s.stage === 'finalizado' ? 0.6 : pending ? 0.7 : 1, y: 0 }}
       transition={{ ...spring.soft, delay: Math.min(index, 8) * 0.05 }}
@@ -479,7 +479,7 @@ function SponsorSheet({ sponsor, onClose }: { sponsor: SponsorInput | null; onCl
           <Field label="Ícono" htmlFor="s-emoji" error={fields.emoji}>
             <IconPicker id="s-emoji" value={draft.emoji} onChange={(emoji) => set({ emoji })} />
           </Field>
-          <div className="grid gap-4 sm:grid-cols-[140px_1fr]">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[140px_1fr]">
             <Field label="Color" htmlFor="s-color" error={fields.color}>
               <div className="flex items-center gap-2">
                 <input

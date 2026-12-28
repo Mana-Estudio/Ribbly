@@ -39,31 +39,31 @@ export function helpCategories(ctx: HelpContext): HelpCategory[] {
       title: 'Comprar',
       items: [
         {
-          question: '¿Qué es exactamente una Ribbly?',
+          question: '¿Qué es una Ribbly?',
           answer:
-            'Es un regalo 100% digital: una experiencia tipo historias, única y personalizada, con fotos, dedicatoria, su canción y juegos. La armás en minutos y se la mandás con un link que se abre desde el celular.',
+            'Es un regalo digital que se ve como las historias de Instagram: pantallas con tus fotos, tu dedicatoria, una canción y juegos. La armás vos y se la mandás con un link que se abre desde el celular.',
         },
         {
           question: '¿Cuánto cuesta?',
           answer: ctx.plans
-            ? `Hay planes ${ctx.price}, con pago único: sin suscripciones ni costos de envío. Cada plan suma pantallas, juegos y días online, y todas las temáticas traen lo mismo en cada plan. Los comparás en "Precios".`
-            : `Cuesta ${ctx.price}, todo incluido y en cualquier temática: sin suscripciones ni costos de envío.`,
+            ? `Hay planes ${ctx.price}, con pago único. Cambian las pantallas, los juegos, las fotos y los días online. Los comparás en "Precios".`
+            : `Sale ${ctx.price} en cualquier temática, con pago único y todo incluido.`,
         },
         {
           question: '¿Cómo se paga? ¿Es seguro?',
           answer:
-            'Pagás con Mercado Pago: tarjeta de crédito, débito o dinero en cuenta. Nosotros nunca vemos los datos de tu tarjeta, y el precio lo calcula el servidor (no se puede alterar desde el navegador).',
+            'Pagás con Mercado Pago: tarjeta de crédito, débito o dinero en cuenta. El pago se hace en su sitio: nosotros no vemos los datos de tu tarjeta.',
         },
         {
           question: '¿Tienen descuentos?',
           answer: ctx.welcome
-            ? `Sí: con el código ${ctx.welcome.code} tenés ${ctx.welcome.discount} en tu primer regalo. Lo cargás en el checkout y el descuento se ve al instante.`
-            : 'Cada tanto hay promociones: seguinos en Instagram para enterarte primero.',
+            ? `Sí: con el código ${ctx.welcome.code} tenés ${ctx.welcome.discount} en tu primera Ribbly. Lo cargás en el checkout.`
+            : 'Por ahora no hay ninguno vigente. Si tenés un cupón, lo cargás en el checkout.',
         },
         {
           question: '¿Puedo probarla antes de comprar?',
           answer:
-            'Sí: podés ver un regalo de ejemplo completo y probar el editor gratis (guarda en tu navegador), cargando tus textos y fotos, antes de pagar.',
+            'Sí. Podés ver un ejemplo completo y probar el editor gratis, con tus textos y tus fotos. Lo que cargues en la prueba queda guardado en tu navegador.',
         },
       ],
     },
@@ -79,18 +79,17 @@ export function helpCategories(ctx: HelpContext): HelpCategory[] {
         },
         {
           question: '¿Puedo editarla después de pagar?',
-          answer: `Todas las veces que quieras hasta que la bloquees para regalar: se guarda sola mientras escribís. Sin bloquearla, podés editarla hasta ${ctx.editWindowDays} días desde la compra.`,
+          answer: `Sí, todas las veces que quieras hasta que la bloquees para regalar. Se guarda sola mientras escribís. Tenés ${ctx.editWindowDays} días desde la compra para terminarla.`,
         },
         {
           question: '¿Cuántas fotos puedo subir?',
           answer: ctx.plans
-            ? `Hasta ${ctx.maxPhotos} en el plan más completo (cada plan tiene su tope). Las comprimimos en tu celular antes de subirlas, así suben rápido aunque sean pesadas.`
-            : `Hasta ${ctx.maxPhotos}. Las comprimimos en tu celular antes de subirlas, así suben rápido aunque sean pesadas.`,
+            ? `Hasta ${ctx.maxPhotos} en el plan más completo; cada plan tiene su tope.`
+            : `Hasta ${ctx.maxPhotos}.`,
         },
         {
           question: '¿Puedo seguir desde otro dispositivo?',
-          answer:
-            'Sí: abrí el link de tu mail en el otro dispositivo y seguís donde quedaste. Todo lo que cargaste queda guardado.',
+          answer: 'Sí. Abrí el link de tu mail en el otro dispositivo y seguís donde quedaste.',
         },
       ],
     },
@@ -102,7 +101,7 @@ export function helpCategories(ctx: HelpContext): HelpCategory[] {
         {
           question: '¿Cómo se la mando?',
           answer:
-            'Cuando está lista, la bloqueás para regalar y te damos un link único para mandarle por WhatsApp, mail o donde quieras. No hay envíos ni esperas.',
+            'Cuando está lista, la bloqueás para regalar y te damos un link único para mandarle por WhatsApp, mail o donde quieras.',
         },
         {
           question: '¿La persona que la recibe necesita una clave?',
@@ -112,13 +111,11 @@ export function helpCategories(ctx: HelpContext): HelpCategory[] {
         },
         {
           question: '¿Sirve como regalo a distancia?',
-          answer:
-            'Es ideal para eso: la abre desde su celular esté en otra ciudad o en otro país. Solo necesita el link.',
+          answer: 'Sí. La puede abrir desde cualquier lugar: solo necesita el link e internet.',
         },
         {
           question: '¿Hay que descargar una app o crear una cuenta?',
-          answer:
-            'No. Ni vos ni quien la recibe instalan nada: todo funciona desde el navegador del celular o la computadora.',
+          answer: 'No. Se arma y se abre desde el navegador, en el celular o en la computadora.',
         },
       ],
     },
@@ -134,7 +131,7 @@ export function helpCategories(ctx: HelpContext): HelpCategory[] {
         {
           question: '¿Puedo cambiar algo después de bloquearla?',
           answer:
-            'Al bloquearla, el contenido queda final: así quien la recibe ve exactamente lo que armaste. Si hay un error importante (un nombre mal escrito, por ejemplo), escribinos por el chat de ayuda y lo revisamos.',
+            'No desde el editor. Si se te pasó un error importante (un nombre mal escrito, por ejemplo), escribinos por el chat de ayuda y lo revisamos.',
         },
       ],
     },
@@ -161,7 +158,7 @@ export function helpCategories(ctx: HelpContext): HelpCategory[] {
         {
           question: 'Encontré un error en el sitio',
           answer:
-            '¡Gracias por avisar! Abrí el chat de ayuda, elegí "Encontré un error" y contanos qué pasó: nos llega con el detalle de la página y del dispositivo para arreglarlo rápido.',
+            'Abrí el chat de ayuda, elegí "Encontré un error" y contanos qué pasó. Nos llega con la página y el dispositivo desde donde escribís.',
         },
       ],
     },
@@ -173,12 +170,12 @@ export function helpCategories(ctx: HelpContext): HelpCategory[] {
         {
           question: '¿Quién puede ver mi regalo?',
           answer:
-            'Solo quien tenga el link del regalo: es único, larguísimo y no se puede adivinar ni buscar. El link para editar es otro, personal, y nunca se comparte con quien la recibe.',
+            'Solo quien tenga el link del regalo, que no se puede adivinar ni aparece en buscadores. El link para editarla es otro: no se lo pases a nadie.',
         },
         {
           question: '¿Qué hacen con mis fotos?',
           answer:
-            'Se guardan en un almacenamiento privado y solo se muestran dentro de tu regalo, con enlaces temporales. No las usamos para nada más. Todo el detalle está en la Política de Privacidad.',
+            'Se guardan en un almacenamiento privado y solo se muestran dentro de tu regalo. No las usamos para nada más. El detalle está en la Política de Privacidad.',
         },
       ],
     },

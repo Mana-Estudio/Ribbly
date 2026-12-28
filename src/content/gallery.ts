@@ -8,7 +8,7 @@
  */
 export const searchHints: Record<string, string> = {
   pareja: 'novia novio esposa esposo marido mujer amor aniversario mesiversario romantico te amo',
-  cumpleanos: 'cumple feliz dia fiesta torta velitas saludo grupal',
+  cumpleanos: 'cumple feliz dia fiesta torta velitas amiga amigo',
   amistad: 'amigo amiga mejor amiga mejor amigo bff team grupo gracias agradecer',
   'dia-de-la-madre': 'mama madre vieja mami familia',
   mascotas: 'perro perrito gato gatito michi mascota',

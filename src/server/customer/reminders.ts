@@ -20,6 +20,8 @@ export interface SpecialDateRecord {
 
 export interface CustomerSpecialDate extends SpecialDateRecord {
   daysUntil: number
+  /** Año en que cae la próxima (en diciembre, el 5 de enero es del año que viene). */
+  nextYear: number
   nextDateFormatted: string
   status: 'today' | 'urgent' | 'soon' | 'later'
 }
@@ -49,6 +51,7 @@ export function calculateNextOccurrence(
   now = new Date(),
 ): {
   daysUntil: number
+  nextYear: number
   nextDateFormatted: string
   status: 'today' | 'urgent' | 'soon' | 'later'
 } {
@@ -75,7 +78,7 @@ export function calculateNextOccurrence(
   else if (daysUntil <= 10) status = 'urgent'
   else if (daysUntil <= 30) status = 'soon'
 
-  return { daysUntil, nextDateFormatted, status }
+  return { daysUntil, nextYear: target.getFullYear(), nextDateFormatted, status }
 }
 
 /**
@@ -111,7 +114,10 @@ export function getCustomerSpecialDates(user?: User | null): CustomerSpecialDate
       continue
     }
 
-    const { daysUntil, nextDateFormatted, status } = calculateNextOccurrence(item.day, item.month)
+    const { daysUntil, nextYear, nextDateFormatted, status } = calculateNextOccurrence(
+      item.day,
+      item.month,
+    )
 
     dates.push({
       id: item.id,
@@ -126,6 +132,7 @@ export function getCustomerSpecialDates(user?: User | null): CustomerSpecialDate
       lastNotifiedYear:
         typeof item.lastNotifiedYear === 'number' ? item.lastNotifiedYear : undefined,
       daysUntil,
+      nextYear,
       nextDateFormatted,
       status,
     })
@@ -133,6 +140,29 @@ export function getCustomerSpecialDates(user?: User | null): CustomerSpecialDate
 
   // Ordenar por las más próximas primero
   return dates.sort((a, b) => a.daysUntil - b.daysUntil)
+}
+
+/** Lo que se guarda de una fecha: sin las cuentas que dependen del día de hoy. */
+function toRecord(d: CustomerSpecialDate): SpecialDateRecord {
+  return {
+    id: d.id,
+    recipientName: d.recipientName,
+    occasion: d.occasion,
+    day: d.day,
+    month: d.month,
+    year: d.year,
+    notes: d.notes,
+    createdAt: d.createdAt,
+    lastNotifiedYear: d.lastNotifiedYear,
+  }
+}
+
+/** Días de cada mes (febrero, 29: hay cumpleaños del 29 de febrero). */
+const DAYS_IN_MONTH = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+
+/** ¿Existe ese día? El formulario dejaba guardar un 31 de febrero (se avisaba en marzo). */
+export function isValidDate(day: number, month: number): boolean {
+  return Number.isInteger(day) && day >= 1 && day <= (DAYS_IN_MONTH[month - 1] ?? 0)
 }
 
 /** Agrega una nueva fecha especial a la cuenta del usuario */
@@ -184,7 +214,8 @@ export async function addCustomerSpecialDate(
   })
 
   if (updateResult.error) {
-    throw new Error(`Error al guardar fecha especial: ${updateResult.error.message}`)
+    log.error('No se pudo guardar una fecha', updateResult.error, { userId })
+    throw new Error('No pudimos guardar la fecha. Probá de nuevo.')
   }
 
   // Si la tabla customer_reminders existe en Postgres, registrar también ahí
@@ -231,7 +262,8 @@ export async function deleteCustomerSpecialDate(userId: string, dateId: string):
   })
 
   if (updateResult.error) {
-    throw new Error(`Error al eliminar fecha: ${updateResult.error.message}`)
+    log.error('No se pudo borrar una fecha', updateResult.error, { userId })
+    throw new Error('No pudimos borrar la fecha. Probá de nuevo.')
   }
 
   try {
@@ -248,7 +280,6 @@ export async function deleteCustomerSpecialDate(userId: string, dateId: string):
  */
 export async function processAnnualReminders(): Promise<{ sent: number; checked: number }> {
   const db = serviceDb()
-  const currentYear = new Date().getFullYear()
   const base = siteUrl()
   let sent = 0
   let checked = 0
@@ -278,11 +309,12 @@ export async function processAnnualReminders(): Promise<{ sent: number; checked:
 
     for (const d of dates) {
       checked++
-      // Si faltan entre 0 y 10 días y no se notificó este año: enviar
+      // Si faltan entre 0 y 10 días y esa fecha no se avisó: enviar. Se guarda el año de la
+      // fecha, no el de hoy: un cumple del 5 de enero se avisaba en diciembre y otra vez en enero.
       if (
         d.daysUntil <= 10 &&
         d.daysUntil >= 0 &&
-        d.lastNotifiedYear !== currentYear &&
+        d.lastNotifiedYear !== d.nextYear &&
         sentToUser < MAX_REMINDERS_PER_USER_PER_RUN
       ) {
         try {
@@ -292,7 +324,7 @@ export async function processAnnualReminders(): Promise<{ sent: number; checked:
             ...specialDateReminderEmail({
               recipientName: d.recipientName,
               occasion: d.occasion,
-              daysUntil: d.daysUntil === 0 ? 0 : d.daysUntil,
+              daysUntil: d.daysUntil,
               couponCode: 'RECORDAR15',
               discountPercent: 15,
               storeUrl: `${base}/galeria`,
@@ -302,33 +334,26 @@ export async function processAnnualReminders(): Promise<{ sent: number; checked:
           sent++
           sentToUser++
           hasUpdates = true
-          updatedRecords.push({ ...d, lastNotifiedYear: currentYear })
+          updatedRecords.push({ ...toRecord(d), lastNotifiedYear: d.nextYear })
 
-          log.info('Recordatorio anual de fecha enviado al cliente', {
-            email: user.email,
-            recipient: d.recipientName,
-            occasion: d.occasion,
-            daysUntil: d.daysUntil,
-          })
+          log.info('Recordatorio anual enviado', { userId: user.id, daysUntil: d.daysUntil })
         } catch (err) {
-          log.error('Error enviando recordatorio anual', err, {
-            email: user.email,
-            recipient: d.recipientName,
-          })
-          updatedRecords.push(d)
+          log.error('No se pudo mandar un recordatorio anual', err, { userId: user.id })
+          updatedRecords.push(toRecord(d))
         }
       } else {
-        updatedRecords.push(d)
+        updatedRecords.push(toRecord(d))
       }
     }
 
     if (hasUpdates) {
-      await db.auth.admin.updateUserById(user.id, {
-        user_metadata: {
-          ...user.user_metadata,
-          special_dates: updatedRecords,
-        },
+      const { error } = await db.auth.admin.updateUserById(user.id, {
+        user_metadata: { ...user.user_metadata, special_dates: updatedRecords },
       })
+      // Sin la marca guardada, mañana se le manda de nuevo.
+      if (error) {
+        log.error('No se guardó que el recordatorio ya salió', error, { userId: user.id })
+      }
     }
   }
 

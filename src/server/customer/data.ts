@@ -6,14 +6,20 @@ import { decryptToken, generateToken, hashToken } from '../security/tokens'
 import type { User } from '@supabase/supabase-js'
 import { getCustomerSpecialDates, type CustomerSpecialDate } from './reminders'
 
+/** `expired` y `refunded`: el link ya no abre, así que no se ofrece ni editar ni mandar. */
+export type GiftStatus = 'draft' | 'ready' | 'opened' | 'expired' | 'refunded'
+
+const AR_TIME_ZONE = 'America/Argentina/Buenos_Aires'
+
 export interface CustomerBoxieItem {
   id: string
   code: string
   themeName: string
   recipientName: string
   senderName: string
-  status: 'draft' | 'ready' | 'opened'
+  status: GiftStatus
   statusLabel: string
+  hasPassword: boolean
   openCount: number
   firstOpenedAt: string | null
   expiresAt: string
@@ -45,7 +51,7 @@ export interface CustomerOrderReceipt {
     id: string
     code: string
     recipientName: string
-    status: 'draft' | 'ready' | 'opened'
+    status: GiftStatus
     statusLabel: string
     editUrl: string | null
     giftUrl: string | null
@@ -57,8 +63,8 @@ function formatPaymentMethod(
   mpPaymentId: string | null,
   raw: Record<string, unknown> | null,
 ): string {
-  if (provider === 'fake') return 'Pago simulado (Prueba)'
-  if (provider === 'free') return 'Gratuito / Promoción'
+  if (provider === 'fake') return 'Pago de prueba'
+  if (provider === 'free') return 'Sin cargo'
 
   if (raw) {
     const paymentTypeId = String(raw.payment_type_id || '').toLowerCase()
@@ -130,7 +136,10 @@ export async function getCustomerPortalData(
     .ilike('buyer_email', escapeIlike(email))
     .order('created_at', { ascending: false })
 
-  if (ordersError || !ordersData || ordersData.length === 0) {
+  // Un error de la base no es "no tenés regalos": que lo diga la pantalla de error.
+  if (ordersError) throw new Error(`Error al leer las compras del cliente: ${ordersError.message}`)
+
+  if (!ordersData || ordersData.length === 0) {
     return {
       stats: { totalBoxies: 0, openedCount: 0, inDraftCount: 0 },
       boxies: [],
@@ -145,7 +154,7 @@ export async function getCustomerPortalData(
   const { data: boxiesData, error: boxieError } = await db
     .from('boxies')
     .select(
-      'id, code, order_id, status, locked_at, expires_at, gift_token_enc, recipient_name, sender_name, open_count, first_opened_at, created_at',
+      'id, code, order_id, status, locked_at, expires_at, gift_token_enc, gift_password_hash, recipient_name, sender_name, open_count, first_opened_at, created_at',
     )
     .in('order_id', orderIds)
     .order('created_at', { ascending: false })
@@ -155,6 +164,7 @@ export async function getCustomerPortalData(
   }
 
   const boxies: CustomerBoxieItem[] = []
+  const now = Date.now()
   let openedCount = 0
   let inDraftCount = 0
 
@@ -165,13 +175,19 @@ export async function getCustomerPortalData(
     const isLocked = Boolean(b.locked_at)
     const isOpened = (b.open_count ?? 0) > 0 || Boolean(b.first_opened_at)
 
-    let status: 'draft' | 'ready' | 'opened' = 'draft'
+    let status: GiftStatus = 'draft'
     let statusLabel = 'En edición'
 
-    if (isOpened) {
+    if (isOpened) openedCount++
+    if (b.status === 'refunded') {
+      status = 'refunded'
+      statusLabel = 'Reembolsada'
+    } else if (b.status === 'expired' || new Date(b.expires_at).getTime() <= now) {
+      status = 'expired'
+      statusLabel = 'Vencida'
+    } else if (isOpened) {
       status = 'opened'
-      statusLabel = '¡Abierta por el agasajado!'
-      openedCount++
+      statusLabel = 'Ya la abrieron'
     } else if (isLocked) {
       status = 'ready'
       statusLabel = 'Lista para regalar'
@@ -181,7 +197,7 @@ export async function getCustomerPortalData(
 
     // Link de regalo si ya está lista
     let giftUrl: string | null = null
-    if (b.gift_token_enc) {
+    if (isLocked && (status === 'ready' || status === 'opened')) {
       try {
         const giftToken = decryptToken(b.gift_token_enc, env().TOKEN_ENCRYPTION_KEY)
         giftUrl = `${base}/g/${giftToken}`
@@ -197,10 +213,11 @@ export async function getCustomerPortalData(
       id: b.id,
       code: b.code,
       themeName,
-      recipientName: b.recipient_name || 'Agasajado/a',
-      senderName: b.sender_name || 'Vos',
+      recipientName: b.recipient_name || '',
+      senderName: b.sender_name || '',
       status,
       statusLabel,
+      hasPassword: Boolean(b.gift_password_hash),
       openCount: b.open_count ?? 0,
       firstOpenedAt: b.first_opened_at,
       expiresAt: b.expires_at,
@@ -217,16 +234,25 @@ export async function getCustomerPortalData(
     .in('order_id', orderIds)
     .order('received_at', { ascending: false })
 
-  const receipts: CustomerOrderReceipt[] = ordersData.map((o) => {
+  // Abrir el checkout ya crea una orden pendiente: si nunca hubo un pago, no es una compra.
+  const purchases = ordersData.filter(
+    (o) =>
+      o.status === 'paid' ||
+      o.status === 'refunded' ||
+      (o.status === 'pending' && (eventsData ?? []).some((e) => e.order_id === o.id)),
+  )
+  const receipts: CustomerOrderReceipt[] = purchases.map((o) => {
     const paidDate = o.paid_at ? new Date(o.paid_at) : new Date(o.created_at)
     const dateFormatted = paidDate.toLocaleDateString('es-AR', {
       day: '2-digit',
       month: 'short',
       year: 'numeric',
+      timeZone: AR_TIME_ZONE,
     })
     const timeFormatted = paidDate.toLocaleTimeString('es-AR', {
       hour: '2-digit',
       minute: '2-digit',
+      timeZone: AR_TIME_ZONE,
     })
 
     const orderEvents = (eventsData ?? []).filter((e) => e.order_id === o.id)
@@ -251,7 +277,7 @@ export async function getCustomerPortalData(
       listPrice: o.list_price_cents / 100,
       discount: o.discount_cents / 100,
       couponCode: o.coupon_code ?? null,
-      themeName: (o.theme as { name?: string } | null)?.name || 'Ribbly Digital',
+      themeName: (o.theme as { name?: string } | null)?.name || 'Ribbly',
       planName: (o.plan as { name?: string } | null)?.name || null,
       status:
         o.status === 'paid'
@@ -260,7 +286,7 @@ export async function getCustomerPortalData(
             ? 'Pendiente'
             : o.status === 'refunded'
               ? 'Reembolsado'
-              : o.status,
+              : 'Cancelado',
       isPaid: o.status === 'paid',
       paymentProvider: o.payment_provider,
       mpPaymentId: o.mp_payment_id ?? approvedEvent?.provider_payment_id ?? null,
@@ -316,7 +342,9 @@ export async function getOrRotateEditorUrl(
   const token = generateToken()
   const tokenHash = hashToken(token)
 
-  await db.from('boxies').update({ edit_token_hash: tokenHash }).eq('id', boxieId)
+  const { error } = await db.from('boxies').update({ edit_token_hash: tokenHash }).eq('id', boxieId)
+  // Sin esto, si la base fallaba se abría el editor con un link que no existía.
+  if (error) throw new Error(`No se pudo abrir el editor: ${error.message}`)
 
   return `${base}/editor/${token}`
 }
@@ -339,7 +367,9 @@ export async function getCustomerHeroContext(customerEmail: string): Promise<Cus
     .from('orders')
     .select('id')
     .ilike('buyer_email', escapeIlike(email))
-    .limit(1)
+    .eq('status', 'paid')
+    .order('created_at', { ascending: false })
+    .limit(100)
 
   if (!orders || orders.length === 0) {
     return { hasPreviousPurchases: false, draft: null }
@@ -347,12 +377,14 @@ export async function getCustomerHeroContext(customerEmail: string): Promise<Cus
 
   const orderIds = orders.map((o) => o.id)
 
-  // Buscar el primer borrador sin bloquear
+  // El borrador más nuevo que todavía se puede editar (de cualquiera de sus compras).
   const { data: draftBoxie } = await db
     .from('boxies')
     .select('id, recipient_name, locked_at')
     .in('order_id', orderIds)
+    .eq('status', 'active')
     .is('locked_at', null)
+    .gt('expires_at', new Date().toISOString())
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle()

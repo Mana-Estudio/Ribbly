@@ -67,7 +67,7 @@ export function GalleryCard({
         initial="rest"
         animate="rest"
         whileHover="hover"
-        variants={{ rest: { y: 0 }, hover: { y: compact ? -4 : -8 } }}
+        variants={{ rest: { y: 0 }, hover: { y: -4 } }}
         transition={spring.soft}
       >
         <div
@@ -79,7 +79,7 @@ export function GalleryCard({
         >
           <motion.div
             className="absolute inset-0"
-            variants={{ rest: { scale: 1 }, hover: { scale: 1.07 } }}
+            variants={{ rest: { scale: 1 }, hover: { scale: 1.03 } }}
             transition={{ duration: 0.8, ease: ease.out }}
           >
             {cover && (
@@ -116,10 +116,6 @@ export function GalleryCard({
                 compact ? 'px-2 py-1 text-[0.65rem]' : 'px-3 py-1.5 text-xs',
               )}
             >
-              <span className="relative flex size-2 shrink-0" aria-hidden>
-                <span className="absolute inset-0 animate-ping rounded-full bg-brand opacity-60" />
-                <span className="relative size-2 rounded-full bg-brand" />
-              </span>
               <span className="truncate">
                 {compact
                   ? `${theme.next.daysUntil} días`
@@ -181,17 +177,9 @@ export function GalleryCard({
             >
               {theme.name}
             </Link>
-            <motion.span
-              aria-hidden
-              className={compact ? 'ml-1.5 inline-flex' : 'inline-flex'}
-              variants={{
-                rest: { rotate: 0, scale: 1 },
-                hover: { rotate: [0, -14, 10, 0], scale: 1.2 },
-              }}
-              transition={{ duration: 0.5 }}
-            >
+            <span aria-hidden className={compact ? 'ml-1.5 inline-flex' : 'inline-flex'}>
               <Emoji value={theme.emoji} size={compact ? 18 : 26} />
-            </motion.span>
+            </span>
           </h2>
 
           {compact ? (

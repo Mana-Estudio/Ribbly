@@ -1,10 +1,10 @@
 'use client'
 
 import { motion, useMotionValueEvent, useScroll } from 'framer-motion'
-import { ArrowRight, Check, Crown, Gamepad2, Images, KeyRound, Layers, Timer } from 'lucide-react'
+import { ArrowRight, Check, Gamepad2, Images, KeyRound, Layers, Timer } from 'lucide-react'
 import type { Route } from 'next'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ButtonLink, Nudge } from '@/ui/Button'
+import { ButtonLink } from '@/ui/Button'
 import { cn } from '@/ui/cn'
 import { useCurrency } from '@/ui/currency/CurrencyContext'
 import { ease, spring } from '@/ui/motion'
@@ -37,16 +37,11 @@ export interface PlanCardData {
 /** Lo que incluye un plan, en frases (las mismas en todas las tarjetas, en el mismo orden). */
 export function planFacts(plan: PlanCardData) {
   return [
-    { icon: Layers, text: `${plan.screens} pantallas · ${plan.modules} para personalizar` },
+    { icon: Layers, text: `${plan.screens} pantallas · ${plan.modules} las completás vos` },
     {
       icon: Gamepad2,
       // El detalle de los juegos lo dicen los beneficios del plan (panel) y /precios.
-      text:
-        plan.games > 1
-          ? `${plan.games} juegos para jugar juntos`
-          : plan.games === 1
-            ? 'Un juego para jugar juntos'
-            : 'Sin juegos',
+      text: plan.games > 1 ? `${plan.games} juegos` : plan.games === 1 ? 'Un juego' : 'Sin juegos',
       muted: plan.games === 0,
     },
     {
@@ -56,10 +51,10 @@ export function planFacts(plan: PlanCardData) {
     },
     {
       icon: KeyRound,
-      text: plan.allowPassword ? 'Clave opcional para abrirla' : 'Sin clave (link único)',
+      text: plan.allowPassword ? 'Clave opcional para abrirla' : 'Sin clave',
       muted: !plan.allowPassword,
     },
-    { icon: Timer, text: `Online ${plan.days} días desde que la regalás` },
+    { icon: Timer, text: `${plan.days} días online` },
   ]
 }
 
@@ -180,11 +175,10 @@ function PlanCard({
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.2 }}
       transition={{ duration: 0.7, ease: ease.out, delay }}
-      whileHover={{ y: -6 }}
     >
       {plan.highlighted && (
-        <span className="absolute -top-3.5 left-1/2 inline-flex -translate-x-1/2 items-center gap-1 rounded-full bg-brand px-3 py-1 text-[11px] font-extrabold tracking-wider whitespace-nowrap text-white uppercase shadow-[0_8px_20px_rgba(244,78,99,0.35)]">
-          <Crown className="size-3.5" aria-hidden /> El más elegido
+        <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 rounded-full bg-brand px-3 py-1 text-xs font-bold whitespace-nowrap text-white">
+          Recomendado
         </span>
       )}
 
@@ -213,15 +207,13 @@ function PlanCard({
           </span>
         )}
       </p>
-      <p className="mt-1 text-xs font-semibold tracking-wide text-ink/45 uppercase">
-        Pago único · sin suscripción
-      </p>
+      <p className="mt-1 text-sm text-ink/60">Pago único</p>
 
-      <ul className="mt-6 space-y-2.5 border-t border-dashed border-black/10 pt-5 text-[0.93rem]">
+      <ul className="mt-6 space-y-2.5 border-t border-black/10 pt-5 text-[0.93rem]">
         {facts.map(({ icon: Icon, text, muted }) => (
           <li
             key={text}
-            className={cn('flex items-start gap-2.5', muted ? 'text-ink/40' : 'text-ink/80')}
+            className={cn('flex items-start gap-2.5', muted ? 'text-ink/55' : 'text-ink/80')}
           >
             <Icon
               className={cn('mt-0.5 size-4 shrink-0', muted ? 'text-ink/30' : 'text-brand')}
@@ -247,22 +239,19 @@ function PlanCard({
           aria-label={`${cta} el plan ${plan.name}`}
         >
           {cta} {plan.name}
-          <Nudge x={4}>
-            <ArrowRight className="size-5" aria-hidden />
-          </Nudge>
+          <ArrowRight className="size-5" aria-hidden />
         </ButtonLink>
       </div>
     </motion.article>
   )
 }
 
-/** Una fila de garantías debajo de los planes. */
+/** Lo que vale para todos los planes. */
 export function PlanPromises({ children }: { children?: ReactNode }) {
   const items = [
-    'Pagás una sola vez',
-    'La editás hasta regalarla',
-    'Llega al instante',
-    'Mercado Pago: tarjeta, débito o dinero en cuenta',
+    'Pago único con Mercado Pago',
+    'La editás hasta que la regalás',
+    'Se manda con un link, en el momento',
   ]
   return (
     <ul className="mx-auto mt-10 flex max-w-4xl flex-wrap justify-center gap-x-6 gap-y-2 text-sm font-semibold text-ink/65">

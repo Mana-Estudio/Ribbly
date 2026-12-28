@@ -3,7 +3,7 @@ import type { MetadataRoute } from 'next'
 /** Manifest web: nombre, colores e ícono al agregar Ribbly a la pantalla de inicio. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Ribbly · Regalos digitales que emocionan',
+    name: 'Ribbly · Regalos digitales personalizados',
     short_name: 'Ribbly',
     description:
       'Regalos digitales personalizados con fotos, música y juegos, que se abren desde el celular.',

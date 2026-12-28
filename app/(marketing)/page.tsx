@@ -1,5 +1,5 @@
-import { ArrowRight } from 'lucide-react'
 import type { Metadata, Route } from 'next'
+import Link from 'next/link'
 import { experiences, homeFaqs, occasions, type FaqItem, type Occasion } from '@/content/home'
 import { site, siteUrl } from '@/content/site'
 import { formatARS } from '@/domain/money'
@@ -10,25 +10,18 @@ import { buildShowcase } from '@/slides/showcase'
 import { getThemeVersionConfig } from '@/server/catalog'
 import { getCustomerHeroContext } from '@/server/customer/data'
 import { getCustomerSession } from '@/server/customer/session'
-import { getSocialProof } from '@/server/social-proof'
 import { getLiveSponsors } from '@/server/sponsors/repo'
 import { getStorefront, type Storefront } from '@/server/storefront'
-import { Icon } from '@/ui/Icon'
-import { LiftLink } from '@/ui/LiftLink'
-import { Reveal } from '@/ui/motion'
 import { SponsorBand } from '@/ui/sponsors/SponsorUnits'
 import { FinalCta } from './_home/FinalCta'
 import { Hero } from './_home/Hero'
 import { HowItWorks } from './_home/HowItWorks'
 import { InsideRibbly } from './_home/InsideRibbly'
-import { OccasionMarquee } from './_home/OccasionMarquee'
 import { Pricing } from './_home/Pricing'
-import { Mark, SectionHeading } from './_home/primitives'
-import { Reaction } from './_home/Reaction'
+import { SectionHeading } from './_home/primitives'
 import { StickyBuyBar } from './_home/StickyBuyBar'
 import { themeEmoji, type HomeTheme } from './_home/theme-look'
 import { ThemeShowcase } from './_home/ThemeShowcase'
-import { WhyRibbly } from './_home/WhyRibbly'
 import { Faq } from './ayuda/Faq'
 
 export const dynamic = 'force-dynamic'
@@ -73,22 +66,10 @@ function occasionsOf(themes: Storefront['themes']): Occasion[] {
 
 export async function generateMetadata(): Promise<Metadata> {
   const sf = await getStorefront()
-  const description = `Regalá una Ribbly: un regalo digital personalizado con fotos, dedicatoria, su canción y juegos, que se abre desde el celular. Ideal para aniversarios, cumpleaños y regalos a distancia. Llega al instante por WhatsApp, desde ${formatARS(sf.priceFromCents)}.`
+  const description = `Un regalo digital con sus fotos, su canción, tu dedicatoria y juegos. Lo armás desde el celular y lo mandás por WhatsApp. Desde ${formatARS(sf.priceFromCents)}, pago único.`
   return {
     title: { absolute: TITLE },
     description,
-    keywords: [
-      'regalo digital',
-      'regalo virtual',
-      'regalo personalizado',
-      'regalo original',
-      'regalo para mi novia',
-      'regalo para mi novio',
-      'regalo de cumpleaños',
-      'regalo de aniversario',
-      'regalo a distancia',
-      'regalo de último momento',
-    ],
     alternates: { canonical: '/' },
     openGraph: {
       title: TITLE,
@@ -100,7 +81,7 @@ export async function generateMetadata(): Promise<Metadata> {
           url: '/brand/ribbly-social.png',
           width: 1200,
           height: 630,
-          alt: 'Ribbly · Regalos digitales que emocionan',
+          alt: 'Ribbly, regalos digitales',
         },
       ],
     },
@@ -152,7 +133,7 @@ function structuredData(sf: Storefront, faqs: FaqItem[]) {
         '@type': 'Product',
         name: 'Ribbly · Regalo digital personalizado',
         description:
-          'Experiencia digital personalizada con fotos, dedicatoria, música y juegos, que se regala con un link y se abre desde el celular.',
+          'Regalo digital personalizado con fotos, dedicatoria, música y juegos. Se manda con un link y se abre desde el celular.',
         brand: { '@type': 'Brand', name: site.shortName },
         image: sf.themes.map((t) => absolute(t.listing.images[0]!)),
         offers: {
@@ -182,8 +163,7 @@ function structuredData(sf: Storefront, faqs: FaqItem[]) {
 export default async function HomePage() {
   const sf = await getStorefront()
   const session = await getCustomerSession()
-  const [proof, sponsors, heroCtx, configs] = await Promise.all([
-    getSocialProof({ themes: sf.themes, salesPaused: sf.salesPaused }),
+  const [sponsors, heroCtx, configs] = await Promise.all([
     getLiveSponsors(),
     session ? getCustomerHeroContext(session.email) : Promise.resolve(null),
     // Ya las pidió el catálogo (getStorefront): salen de la caché del pedido.
@@ -225,13 +205,16 @@ export default async function HomePage() {
     ...sf.themes.flatMap((t) => t.listing.images.slice(1)),
   ].slice(0, 3)
 
-  // Las sorpresas que no vienen en el plan más simple llevan "Desde {plan}".
+  // Las sorpresas que ninguna temática trae en el plan más simple llevan "Desde {plan}".
+  const inCatalog = new Set(sf.screens.map((row) => row.kind))
   const fromPlan = Object.fromEntries(
     experiences.flatMap((e) => {
-      const plan = sf.kindFromPlan[e.kind as SlideKind]
-      return plan ? [[e.id, plan]] : []
+      const kinds = (e.kinds as readonly SlideKind[]).filter((k) => inCatalog.has(k))
+      const tiers = kinds.map((k) => sf.kindFromPlan[k])
+      return tiers.length && tiers.every((plan) => plan) ? [[e.id, tiers[0]!]] : []
     }),
   )
+  const sponsor = sponsorFor(sponsors, 'home')
 
   const jsonLd = JSON.stringify(structuredData(sf, faqs)).replace(/</g, '\\u003c')
 
@@ -242,31 +225,20 @@ export default async function HomePage() {
       <Hero
         themes={homeThemes}
         salesPaused={sf.salesPaused}
-        proof={proof}
         userName={session?.name ?? null}
         hasPreviousPurchases={heroCtx?.hasPreviousPurchases ?? false}
         draft={heroCtx?.draft ?? null}
         showcase={showcase}
         occasions={homeOccasions}
       />
-      <OccasionMarquee />
-      <ThemeShowcase themes={homeThemes} occasions={homeOccasions} maxScreens={sf.maxScreens} />
+      <ThemeShowcase themes={homeThemes} occasions={homeOccasions} />
       <InsideRibbly
         photos={photos}
         exampleHref={exampleHref}
         maxScreens={sf.maxScreens}
         fromPlan={fromPlan}
       />
-      <HowItWorks
-        price={{ cents: sf.priceFromCents, from: byPlans }}
-        editorHref={editorHref}
-        exampleHref={exampleHref}
-        sample={{
-          name: homeThemes[0]?.name ?? 'Pareja',
-          emoji: homeThemes[0]?.emoji ?? 'corazon-flechado',
-        }}
-      />
-      <Reaction maxScreens={sf.maxScreens} lifetimeDays={sf.lifetimeDays} />
+      <HowItWorks />
       <Pricing
         priceCents={sf.priceFromCents}
         lifetimeDays={sf.lifetimeDays.max}
@@ -276,49 +248,27 @@ export default async function HomePage() {
         editorHref={editorHref}
         salesPaused={sf.salesPaused}
       />
-      <WhyRibbly passwordByPlan={sf.plans.some((p) => !p.allowPassword)} />
-
-      <section aria-label="Aliados de Ribbly" className="px-4 pb-16 sm:px-8 sm:pb-20">
-        <Reveal>
-          <SponsorBand sponsor={sponsorFor(sponsors, 'home')} />
-        </Reveal>
-      </section>
+      {sponsor && (
+        <section aria-label="Publicidad" className="bg-white px-4 pb-12 sm:px-8">
+          <SponsorBand sponsor={sponsor} />
+        </section>
+      )}
 
       <section
         id="preguntas"
         aria-labelledby="preguntas-title"
-        className="scroll-mt-24 rounded-t-[40px] bg-white px-5 pt-20 pb-14 sm:px-8 sm:pt-24"
+        className="scroll-mt-20 bg-white px-5 pt-4 pb-16 sm:px-8 sm:pb-20"
       >
-        <div className="mx-auto grid max-w-6xl grid-cols-1 gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">
-          <div>
-            <SectionHeading
-              align="left"
-              eyebrow="Preguntas frecuentes"
-              title={
-                <span id="preguntas-title">
-                  Todo sobre tu <Mark>regalo digital</Mark>
-                </span>
-              }
-              text="Lo que más nos preguntan antes de regalar una Ribbly."
-              className="lg:mb-8"
-            />
-            <LiftLink
-              href="/ayuda"
-              className="mx-auto flex max-w-md items-center gap-4 rounded-3xl bg-paper/60 p-5 ring-1 ring-black/5 lg:mx-0"
-            >
-              <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-white ring-1 ring-black/5">
-                <Icon name="mensaje" size={30} />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-semibold text-ink">¿Te quedó alguna duda?</span>
-                <span className="block text-sm text-ink/60">
-                  En el centro de ayuda está todo, y si no, te respondemos por chat.
-                </span>
-              </span>
-              <ArrowRight className="size-5 shrink-0 text-brand" aria-hidden />
-            </LiftLink>
-          </div>
+        <div className="mx-auto max-w-3xl">
+          <SectionHeading title={<span id="preguntas-title">Preguntas frecuentes</span>} />
           <Faq items={faqs} />
+          <p className="mt-6 text-center text-ink/70">
+            ¿Otra duda? Está en el{' '}
+            <Link href="/ayuda" className="font-bold text-brand underline-offset-4 hover:underline">
+              centro de ayuda
+            </Link>{' '}
+            o nos escribís por el chat.
+          </p>
         </div>
       </section>
 

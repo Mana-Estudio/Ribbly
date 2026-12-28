@@ -28,16 +28,14 @@ import {
 import type { PublicSponsor } from '@/domain/sponsors'
 import { Button, ButtonLink } from '@/ui/Button'
 import { cn } from '@/ui/cn'
-import { Icon } from '@/ui/Icon'
 import { useCurrency } from '@/ui/currency/CurrencyContext'
 import { Modal } from '@/ui/Modal'
-import { Reveal, Swap, spring, useCalm } from '@/ui/motion'
+import { Swap, spring, useCalm } from '@/ui/motion'
 import { NAVBAR_COMPACT_HEIGHT, navbarOffset } from '@/ui/navbar-offset'
 import { SponsorTile } from '@/ui/sponsors/SponsorUnits'
 import { openSupport, supportPageHref } from '@/ui/support-bridge'
 import { GalleryCard } from './GalleryCard'
 import { GalleryHeader } from './GalleryHeader'
-import { GuidePicker } from './GuidePicker'
 import { isTiered } from './helpers'
 import { QuickView } from './QuickView'
 import type { GalleryPlan, GallerySeason, GalleryTheme } from './types'
@@ -53,7 +51,6 @@ export function Gallery({
   plans,
   recommendedPlan,
   priceFromCents,
-  maxScreens,
   season,
   initial,
   sponsor,
@@ -62,10 +59,9 @@ export function Gallery({
   plans: GalleryPlan[]
   recommendedPlan: string | null
   priceFromCents: number
-  maxScreens: number
   season: GallerySeason | null
   initial: GalleryState
-  /** El aliado de la galería hoy; null: la invitación a sumarse. */
+  /** El aliado de la galería hoy, si hay. */
   sponsor: PublicSponsor | null
 }) {
   const [state, setState] = useState(initial)
@@ -119,55 +115,53 @@ export function Gallery({
   const filtered = state.query.trim() !== '' || state.category !== null
   // El espacio del aliado va después de la tercera temática (o al final), solo sin filtros:
   // no se mezcla con lo que alguien buscó. Con menos de tres, al final (índice fuera de rango).
-  const sponsorAt = filtered ? -1 : Math.min(3, visible.length)
-  const sponsorCard = (i: number) => (
-    <motion.li
-      key="aliado"
-      layout="position"
-      className="list-none"
-      initial={{ opacity: 0, y: 32, scale: 0.97 }}
-      animate={{
-        opacity: 1,
-        y: 0,
-        scale: 1,
-        transition: { ...spring.soft, delay: (firstLoad ? 0.35 : 0.03) + Math.min(i, 8) * 0.06 },
-      }}
-      exit={{ opacity: 0, scale: 0.92, transition: { duration: 0.18 } }}
-    >
-      <SponsorTile sponsor={sponsor} compact={state.view === 'compacta'} />
-    </motion.li>
-  )
+  const sponsorAt = filtered || !sponsor ? -1 : Math.min(3, visible.length)
+  const sponsorCard = (i: number) =>
+    sponsor && (
+      <motion.li
+        key="aliado"
+        layout="position"
+        className="list-none"
+        initial={{ opacity: 0, y: 32, scale: 0.97 }}
+        animate={{
+          opacity: 1,
+          y: 0,
+          scale: 1,
+          transition: { ...spring.soft, delay: (firstLoad ? 0.35 : 0.03) + Math.min(i, 8) * 0.06 },
+        }}
+        exit={{ opacity: 0, scale: 0.92, transition: { duration: 0.18 } }}
+      >
+        <SponsorTile sponsor={sponsor} compact={state.view === 'compacta'} />
+      </motion.li>
+    )
   const tiered = isTiered(plans)
+  // Con un puñado de temáticas, buscar, ordenar y cambiar la vista estorba más de lo que ayuda.
+  const browsable = themes.length > 6
   const chosenPlan = plans.find((p) => p.slug === state.plan)
 
   return (
     <div className="overflow-x-clip bg-white">
-      <GalleryHeader
-        themes={themes}
-        maxScreens={maxScreens}
-        plans={plans}
-        plan={state.plan}
-        season={season}
-        onQuickView={setQuick}
-      />
+      <GalleryHeader themes={themes} plans={plans} plan={state.plan} season={season} />
 
       {/* La barra se pega solo mientras se recorre la grilla (este contenedor). */}
       <div>
-        <Toolbar
-          query={state.query}
-          onQuery={(q) => update({ query: q })}
-          suggestions={searchSuggestions.filter((s) => themes.some((t) => matchesQuery(t, s)))}
-          categories={categories}
-          total={matching}
-          category={state.category}
-          onCategory={(category) => choose({ category })}
-          onOpenFilters={() => setSheet(true)}
-          activeFilters={
-            (state.category ? 1 : 0) +
-            (state.plan ? 1 : 0) +
-            (state.sort !== 'recomendadas' ? 1 : 0)
-          }
-        />
+        {browsable && (
+          <Toolbar
+            query={state.query}
+            onQuery={(q) => update({ query: q })}
+            suggestions={searchSuggestions.filter((s) => themes.some((t) => matchesQuery(t, s)))}
+            categories={categories}
+            total={matching}
+            category={state.category}
+            onCategory={(category) => choose({ category })}
+            onOpenFilters={() => setSheet(true)}
+            activeFilters={
+              (state.category ? 1 : 0) +
+              (state.plan ? 1 : 0) +
+              (state.sort !== 'recomendadas' ? 1 : 0)
+            }
+          />
+        )}
 
         <div
           ref={results}
@@ -175,7 +169,10 @@ export function Gallery({
         >
           <div className="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <p className="text-sm text-ink/60" aria-live="polite">
+              <p
+                className={cn('text-sm text-ink/60', !browsable && !filtered && 'sr-only')}
+                aria-live="polite"
+              >
                 <strong className="font-display text-base text-ink">
                   <Swap id={visible.length}>{visible.length}</Swap>
                 </strong>{' '}
@@ -233,12 +230,16 @@ export function Gallery({
                   priceFromCents={priceFromCents}
                 />
               )}
-              <SortSelect
-                className="hidden md:block"
-                sort={state.sort}
-                onSort={(sort) => choose({ sort })}
-              />
-              <ViewSwitch view={state.view} onView={(view) => update({ view })} />
+              {browsable && (
+                <>
+                  <SortSelect
+                    className="hidden md:block"
+                    sort={state.sort}
+                    onSort={(sort) => choose({ sort })}
+                  />
+                  <ViewSwitch view={state.view} onView={(view) => update({ view })} />
+                </>
+              )}
             </div>
           </div>
 
@@ -279,20 +280,11 @@ export function Gallery({
                 exit={{ opacity: 0 }}
                 transition={spring.soft}
               >
-                <motion.span
-                  className="mb-3"
-                  aria-hidden
-                  animate={calm ? undefined : { rotate: [0, -12, 12, 0] }}
-                  transition={{ duration: 1.2, repeat: Infinity, repeatDelay: 1.5 }}
-                >
-                  <Icon name="buscar" size={60} />
-                </motion.span>
                 <p className="font-display text-2xl font-bold text-ink">
                   No encontramos esa ocasión
                 </p>
                 <p className="mt-2 max-w-md text-ink/60">
-                  Probá con otra palabra o mirá todas. Y si la temática que buscás no existe,
-                  contanos: las nuevas salen de lo que nos piden.
+                  Probá con otra palabra o mirá todas. Si no está la temática que buscás, pedila.
                 </p>
                 <div className="mt-6 flex flex-wrap justify-center gap-2">
                   <Button type="button" variant="dark" onClick={clearAll}>
@@ -306,28 +298,12 @@ export function Gallery({
         </div>
       </div>
 
-      <GuidePicker themes={themes} plan={state.plan} onQuickView={setQuick} />
-
-      <section className="px-4 pb-24 sm:px-8">
-        <Reveal className="relative mx-auto flex max-w-5xl flex-col items-center gap-6 overflow-hidden rounded-[40px] bg-ink px-6 py-12 text-center text-white sm:px-12 md:flex-row md:text-left">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -top-24 -right-10 size-72 rounded-full bg-brand/40 blur-3xl"
-          />
-          <span className="relative grid size-16 shrink-0 place-items-center rounded-2xl bg-white/10">
-            <Icon name="idea" size={40} />
-          </span>
-          <div className="relative flex-1">
-            <h2 className="font-display text-2xl leading-tight font-bold text-balance sm:text-3xl">
-              ¿No está la ocasión que buscás?
-            </h2>
-            <p className="mt-2 text-white/70">
-              Contanos para quién es y qué querés festejar. Las temáticas nuevas salen de lo que nos
-              piden.
-            </p>
-          </div>
-          <RequestButton query={state.query} variant="white" className="relative" />
-        </Reveal>
+      <section className="px-5 pb-24 text-center sm:px-8">
+        <h2 className="font-display text-2xl font-bold text-ink">¿No está la que buscás?</h2>
+        <p className="mx-auto mt-2 mb-5 max-w-md text-ink/70">
+          Contanos para quién es y qué festejan. Las próximas temáticas salen de lo que nos piden.
+        </p>
+        <RequestButton query={state.query} variant="secondary" />
       </section>
 
       <QuickView
@@ -823,15 +799,7 @@ function Token({
 }
 
 /** "Pedinos una temática": abre el chat con el pedido escrito (o va a /soporte). */
-function RequestButton({
-  query,
-  variant,
-  className,
-}: {
-  query: string
-  variant: 'white' | 'secondary'
-  className?: string
-}) {
+function RequestButton({ query, variant }: { query: string; variant: 'secondary' }) {
   const wanted = query.trim()
   const message = wanted
     ? `¡Hola! Busqué "${wanted}" en la galería y no encontré una Ribbly. ¿La pueden sumar?`
@@ -841,7 +809,6 @@ function RequestButton({
       href={supportPageHref({ topic: 'otro', message })}
       variant={variant}
       size="md"
-      className={className}
       onClick={(e) => {
         if (openSupport({ topic: 'otro', message })) e.preventDefault()
       }}

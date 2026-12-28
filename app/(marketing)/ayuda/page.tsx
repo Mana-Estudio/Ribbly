@@ -12,7 +12,7 @@ import { LiftLink } from '@/ui/LiftLink'
 import { Reveal, Stagger, StaggerItem } from '@/ui/motion'
 import { SupportButton } from '@/ui/SupportButton'
 import { PageIntro } from '../_components/PageIntro'
-import { Mark, SectionHeading } from '../_home/primitives'
+import { SectionHeading } from '../_home/primitives'
 import { HelpCenter } from './HelpCenter'
 
 export const dynamic = 'force-dynamic'
@@ -52,8 +52,8 @@ export default async function HelpPage() {
     {
       href: '/precios',
       icon: 'pago',
-      title: 'Planes y precios',
-      text: 'Qué trae cada plan',
+      title: sf.plans.length > 1 ? 'Planes y precios' : 'Precio',
+      text: 'Qué trae y cuánto sale',
     },
     {
       href: `/ejemplo/${sample}/personalizar` as Route,
@@ -84,15 +84,7 @@ export default async function HelpPage() {
   return (
     <div className="overflow-x-clip bg-paper/40 pb-24">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
-      <PageIntro
-        eyebrow="Centro de ayuda"
-        title={
-          <>
-            ¿En qué te <Mark>ayudamos</Mark>?
-          </>
-        }
-        text="Las respuestas a lo que más nos preguntan. Y si no está lo que buscás, te responde una persona por chat."
-      />
+      <PageIntro title="Ayuda" text="Buscá tu pregunta o escribinos por el chat." />
 
       <Stagger
         className="mx-auto mb-16 grid max-w-6xl grid-cols-2 gap-3 px-5 sm:gap-4 sm:px-8 lg:grid-cols-4"
@@ -123,22 +115,18 @@ export default async function HelpPage() {
         aria-labelledby="contacto-title"
         className="mx-auto mt-20 max-w-6xl px-5 sm:mt-24 sm:px-8"
       >
-        <Reveal className="relative overflow-hidden rounded-[36px] bg-ink px-6 py-10 text-white sm:px-10 sm:py-12">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -top-24 -right-16 size-72 rounded-full bg-brand/40 blur-3xl"
-          />
+        <Reveal className="rounded-[28px] bg-ink px-6 py-10 text-white sm:px-10">
           <div className="relative grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_auto]">
             <div>
               <h2
                 id="contacto-title"
                 className="font-display text-3xl leading-tight font-bold sm:text-4xl"
               >
-                ¿Seguís con dudas? <Mark>Hablemos</Mark>
+                ¿No encontraste lo que buscabas?
               </h2>
               <p className="mt-3 max-w-xl text-white/70">
-                Abrí el chat y te responde una persona del equipo. Te avisamos por mail cuando haya
-                respuesta, así no tenés que quedarte esperando.
+                Escribinos por el chat y te responde una persona del equipo. Te avisamos por mail
+                cuando haya respuesta.
               </p>
             </div>
             <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
@@ -169,9 +157,7 @@ export default async function HelpPage() {
       <section aria-labelledby="legales-title" className="mx-auto mt-20 max-w-6xl px-5 sm:px-8">
         <SectionHeading
           align="left"
-          eyebrow="Legales"
-          title={<span id="legales-title">Información legal y políticas</span>}
-          text="Para tu tranquilidad, cumplimos con las normas vigentes en Argentina."
+          title={<span id="legales-title">Información legal</span>}
           className="mb-8 sm:mb-8"
         />
         <Stagger className="grid gap-4 sm:grid-cols-2" step={0.08}>
@@ -197,7 +183,7 @@ export default async function HelpPage() {
             rel="noopener noreferrer"
             className="mt-6 flex items-center justify-center gap-2 rounded-2xl border border-dashed border-ink/20 p-5 text-center text-sm text-ink/60 transition-colors hover:border-brand hover:text-brand"
           >
-            Defensa de las y los consumidores. Para reclamos ingresá aquí.
+            Defensa de las y los consumidores. Para reclamos ingresá acá.
             <ExternalLink className="size-4 shrink-0" aria-hidden />
           </a>
         </Reveal>

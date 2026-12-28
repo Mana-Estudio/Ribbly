@@ -2,13 +2,13 @@
   "slug": "cumpleanos",
   "name": "Cumpleaños",
   "category": "Cumpleaños",
-  "description": "¡Celebrá su día de manera especial con un detalle inolvidable!",
+  "description": "Torta con las velas de su edad, tu carta, fotos, piñata y vales para canjear.",
   "sortOrder": 2,
   "listing": {
     "title": "Ribbly de",
     "highlight": "Cumpleaños",
-    "subtitle": "¡Hacé que su día sea inolvidable a la distancia!",
-    "cardDescription": "¡Celebra su día de manera especial con un detalle inolvidable!",
+    "subtitle": "Para saludar en serio, aunque estés lejos.",
+    "cardDescription": "Torta con las velas de su edad, tu carta, fotos, piñata y vales para canjear.",
     "cardColor": "#73CFEE",
     "cardTone": "dark",
     "images": [
@@ -24,8 +24,8 @@
     ],
     "guide": {
       "emoji": "🎂",
-      "title": "Para Festejar",
-      "text": "¡La fiesta digital! Perfecta para saludos grupales, videos de amigos y recuerdos de cumpleaños anteriores."
+      "title": "Para un cumpleaños",
+      "text": "Con la torta, las velas de su edad y fotos de otros cumpleaños."
     }
   },
   "config": {

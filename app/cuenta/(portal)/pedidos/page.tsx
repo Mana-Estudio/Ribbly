@@ -1,14 +1,13 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { getCustomerPortalData } from '@/server/customer/data'
 import { requireCustomerSession } from '@/server/customer/session'
-import { Button } from '@/ui/Button'
+import { ButtonLink } from '@/ui/Button'
 import { Icon } from '@/ui/Icon'
 import { OrderReceiptCard } from './OrderReceiptCard'
 
 export const metadata: Metadata = {
-  title: 'Mis Compras · Mi Cuenta Ribbly',
-  description: 'Historial de compras y comprobantes de pago de tus regalos.',
+  title: 'Mis compras',
+  robots: { index: false, follow: false },
 }
 
 export default async function CustomerOrdersPage() {
@@ -20,11 +19,9 @@ export default async function CustomerOrdersPage() {
       <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-            Historial de Compras
+            Mis compras
           </h1>
-          <p className="mt-1 text-sm text-neutral-600">
-            Comprobantes oficiales de pago y órdenes asociadas a {session.email}.
-          </p>
+          <p className="mt-1 text-sm text-neutral-600">Las compras hechas con {session.email}.</p>
         </div>
 
         {data.orders.length > 0 && (
@@ -43,15 +40,13 @@ export default async function CustomerOrdersPage() {
             <Icon name="compras" size={40} />
           </div>
           <h2 className="mt-4 font-display text-lg font-bold text-ink">
-            No encontramos compras registradas
+            No encontramos compras con este mail
           </h2>
           <p className="mx-auto mt-1 max-w-sm text-xs text-neutral-500">
-            Si compraste un regalo con otro email, podés iniciar sesión con ese correo para verlo.
+            Si compraste con otro, cerrá la sesión y entrá con ese.
           </p>
           <div className="mt-6">
-            <Link href="/galeria">
-              <Button>Ir a la tienda</Button>
-            </Link>
+            <ButtonLink href="/galeria">Ver las temáticas</ButtonLink>
           </div>
         </div>
       ) : (

@@ -22,7 +22,7 @@ export const dynamic = 'force-dynamic'
 export const metadata: Metadata = {
   title: 'Galería de temáticas',
   description:
-    'Elegí la temática perfecta para emocionar: pareja, cumpleaños, amistad, mamá y más. Buscá por ocasión, compará qué trae cada plan y mirá un ejemplo antes de comprar.',
+    'Ribblys para tu pareja, un cumpleaños o un amigo. Mirá un ejemplo de cada una antes de comprar.',
   alternates: { canonical: '/galeria' },
 }
 
@@ -148,7 +148,6 @@ export default async function GalleryPage({ searchParams }: PageProps<'/galeria'
       plans={plans}
       recommendedPlan={sf.recommended?.slug ?? null}
       priceFromCents={sf.priceFromCents}
-      maxScreens={sf.maxScreens}
       season={season}
       initial={initial}
       sponsor={sponsorFor(sponsors, 'galeria')}

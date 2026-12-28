@@ -4,8 +4,8 @@ import { requireCustomerSession } from '@/server/customer/session'
 import { CustomerDashboard } from './CustomerDashboard'
 
 export const metadata: Metadata = {
-  title: 'Mis Regalos · Mi Cuenta Ribbly',
-  description: 'Gestioná tus regalos interactivos de Ribbly y enterate de las aperturas.',
+  title: 'Mis regalos',
+  robots: { index: false, follow: false },
 }
 
 export default async function CustomerAccountPage() {

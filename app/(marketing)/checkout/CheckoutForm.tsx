@@ -425,9 +425,6 @@ export function CheckoutForm({
             )}
             <ul className="space-y-0.5 text-xs leading-relaxed text-neutral-500">
               <li className="flex items-center gap-1.5">
-                <Icon name="destellos" size={16} /> Experiencia 100% digital
-              </li>
-              <li className="flex items-center gap-1.5">
                 <Icon name="escribir" size={16} /> Editable hasta que la bloqueás
               </li>
               <li className="flex items-center gap-1.5">

@@ -131,7 +131,6 @@ export function CoverScene({
   const look = lookOf(theme.slug)
   const icon = useDepth(pointer, 28, 22)
   const text = useDepth(pointer, 12, 9)
-  const glow = useDepth(pointer, -36, -30)
 
   return (
     <div className="absolute inset-0 overflow-hidden text-white">
@@ -146,11 +145,6 @@ export function CoverScene({
           transition={{ duration: 0.6, ease: ease.inOut }}
         />
       </AnimatePresence>
-      <motion.div className="absolute inset-0" style={glow}>
-        <div className="absolute -top-10 -left-16 size-56 rounded-full bg-white/15 blur-3xl" />
-        <div className="absolute right-[-60px] bottom-10 size-48 rounded-full bg-white/10 blur-3xl" />
-      </motion.div>
-
       {PARTICLES.map((p, i) => (
         <motion.span
           key={`${theme.slug}-${i}`}

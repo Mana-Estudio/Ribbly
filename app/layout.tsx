@@ -14,11 +14,11 @@ const SHARE_IMAGE = '/brand/ribbly-social.png'
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   title: {
-    default: 'Ribbly · Regalos digitales que emocionan',
+    default: 'Ribbly · Regalos digitales personalizados',
     template: '%s · Ribbly',
   },
   description:
-    'Regalá una Ribbly: una experiencia digital personalizada con fotos, música, juegos y dedicatorias. Llega al instante y se abre desde el celular.',
+    'Un regalo digital con tus fotos, tu dedicatoria, una canción y juegos. Lo armás vos y lo mandás por WhatsApp.',
   applicationName: 'Ribbly',
   openGraph: {
     siteName: 'Ribbly',

@@ -2,7 +2,11 @@
 
 import { revalidatePath } from 'next/cache'
 import { requireCustomerSession } from '@/server/customer/session'
-import { addCustomerSpecialDate, deleteCustomerSpecialDate } from '@/server/customer/reminders'
+import {
+  addCustomerSpecialDate,
+  deleteCustomerSpecialDate,
+  isValidDate,
+} from '@/server/customer/reminders'
 
 export interface AddSpecialDateResult {
   ok: boolean
@@ -21,15 +25,11 @@ export async function addSpecialDateAction(data: {
     const session = await requireCustomerSession('/cuenta')
 
     if (!data.recipientName || data.recipientName.trim().length === 0) {
-      return { ok: false, error: 'Por favor indicá el nombre de la persona.' }
+      return { ok: false, error: 'Falta el nombre de la persona.' }
     }
 
-    if (!data.day || data.day < 1 || data.day > 31) {
-      return { ok: false, error: 'Por favor indicá un día válido (1 a 31).' }
-    }
-
-    if (!data.month || data.month < 1 || data.month > 12) {
-      return { ok: false, error: 'Por favor indicá un mes válido.' }
+    if (!isValidDate(data.day, data.month)) {
+      return { ok: false, error: 'Ese día no existe. Revisá el día y el mes.' }
     }
 
     await addCustomerSpecialDate(session.user.id, session.email, {

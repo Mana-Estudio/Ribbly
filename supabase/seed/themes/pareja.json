@@ -2,13 +2,13 @@
   "slug": "pareja",
   "name": "Pareja",
   "category": "Amor",
-  "description": "Un regalo lleno de amor para celebrar su conexión única.",
+  "description": "Tu carta en un sobre, fotos de ustedes, su canción y una cuponera para canjear.",
   "sortOrder": 1,
   "listing": {
     "title": "Ribbly para",
     "highlight": "Pareja",
-    "subtitle": "El regalo digital perfecto para celebrar su amor.",
-    "cardDescription": "Un regalo lleno de amor para celebrar su conexión única.",
+    "subtitle": "Para un aniversario, San Valentín o porque sí.",
+    "cardDescription": "Tu carta en un sobre, fotos de ustedes, su canción y una cuponera para canjear.",
     "cardColor": "#F44E63",
     "cardTone": "light",
     "images": [
@@ -24,8 +24,8 @@
     ],
     "guide": {
       "emoji": "💘",
-      "title": "Para Enamorar",
-      "text": "Ideal para aniversarios, mesesarios o simplemente decir \"Te amo\". Incluye secciones románticas y línea de tiempo."
+      "title": "Para tu pareja",
+      "text": "Con tu carta, fotos de los dos y los días que llevan juntos."
     }
   },
   "config": {

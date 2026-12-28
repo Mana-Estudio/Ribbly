@@ -4,7 +4,6 @@ import { Icon } from '@/ui/Icon'
 import { Reveal, Stagger, StaggerItem } from '@/ui/motion'
 import { SupportButton } from '@/ui/SupportButton'
 import { PageIntro } from '../_components/PageIntro'
-import { Mark } from '../_home/primitives'
 import { RecoverForm } from './RecoverForm'
 
 export const metadata: Metadata = {
@@ -28,7 +27,7 @@ const STEPS: { icon: IconName; title: string; text: string }[] = [
   {
     icon: 'buscar',
     title: '¿No lo encontrás?',
-    text: 'Pedilo de nuevo acá con tu mail y te mandamos uno nuevo al instante.',
+    text: 'Pedilo de nuevo acá con tu mail y te mandamos uno nuevo.',
   },
 ]
 
@@ -39,14 +38,9 @@ const STEPS: { icon: IconName; title: string; text: string }[] = [
  */
 export default function MyRibblyPage() {
   return (
-    <div className="overflow-x-clip bg-[linear-gradient(180deg,#fff0f3_0%,#ffffff_45%)] pb-24">
+    <div className="overflow-x-clip bg-paper/40 pb-24">
       <PageIntro
-        eyebrow="Ya compré"
-        title={
-          <>
-            Entrar a mi <Mark>regalo</Mark>
-          </>
-        }
+        title="Entrar a mi regalo"
         text="Tu regalo se edita con el link personal que te mandamos por mail. Si lo perdiste, te lo reenviamos."
       />
 
@@ -73,10 +67,7 @@ export default function MyRibblyPage() {
         </Stagger>
 
         <div className="space-y-5">
-          <Reveal
-            y={30}
-            className="rounded-[30px] bg-white p-6 shadow-[0_20px_60px_rgba(0,0,0,0.08)] sm:p-8"
-          >
+          <Reveal y={30} className="rounded-[30px] bg-white p-6 ring-1 ring-black/5 sm:p-8">
             <h2 className="font-display text-2xl font-bold text-ink">Pedir el link de nuevo</h2>
             <p className="mt-1 mb-5 text-sm text-ink/60">
               Te mandamos el acceso de tus regalos vigentes: el link para editar los que todavía
@@ -91,7 +82,7 @@ export default function MyRibblyPage() {
             <Icon name="ayuda" size={40} />
             <p className="flex-1 text-sm text-white/75">
               <strong className="block text-base text-white">¿Algo no funciona?</strong>
-              Abrí un ticket y te ayuda una persona del equipo.
+              Escribinos por el chat y te ayuda una persona del equipo.
             </p>
             <SupportButton size="sm" detail={{ topic: 'boxie' }}>
               Necesito ayuda

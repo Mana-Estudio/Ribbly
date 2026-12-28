@@ -26,7 +26,6 @@ import { useSupportCenter } from './use-support-center'
 
 /** Este navegador ya abrió consultas: al cargar se buscan sus respuestas (y el aviso). */
 const KNOWN_KEY = 'boxie:soporte:tiene'
-const NUDGE_KEY = 'boxie:soporte:saludo'
 
 type View =
   | { name: 'home' }
@@ -63,13 +62,10 @@ function writeFlag(key: string, on: boolean) {
  */
 export function SupportWidget({
   hint,
-  nudge = true,
   docked = false,
 }: {
   /** Lo que sabe la página (el código de la Ribbly en el editor). */
   hint?: { boxieCode?: string; topic?: SupportTopic }
-  /** El saludo de "¿Necesitás ayuda?" la primera vez (en escritorio). */
-  nudge?: boolean
   /**
    * En el editor: debajo de 1024 px el botón no flota (taparía el diseño y
    * sus lápices); lo abre el de la barra de abajo del editor.
@@ -85,7 +81,6 @@ export function SupportWidget({
   const [view, setView] = useState<View>({ name: 'home' })
   const [direction, setDirection] = useState(1)
   const [hovered, setHovered] = useState(false)
-  const [greeting, setGreeting] = useState(false)
   const fab = useRef<HTMLButtonElement>(null)
   const center = useSupportCenter({ enabled: open || known })
   // /soporte ya es el centro de soporte: ahí el botón sobra.
@@ -111,7 +106,6 @@ export function SupportWidget({
   const openWith = useCallback(
     (detail: OpenSupportDetail = {}) => {
       setOpen(true)
-      setGreeting(false)
       if (detail.topic)
         go({
           name: 'new',
@@ -136,21 +130,6 @@ export function SupportWidget({
       window.removeEventListener(SUPPORT_EVENT, onOpen)
     }
   }, [openWith, hiddenHere])
-
-  // Un saludo, una sola vez por navegador, a los 15 s (solo en escritorio).
-  useEffect(() => {
-    if (!nudge || !desktop || calm || hiddenHere || readFlag(NUDGE_KEY)) return
-    const show = setTimeout(() => {
-      setGreeting(true)
-      writeFlag(NUDGE_KEY, true)
-    }, 15_000)
-    return () => clearTimeout(show)
-  }, [nudge, desktop, calm, hiddenHere])
-  useEffect(() => {
-    if (!greeting) return
-    const hide = setTimeout(() => setGreeting(false), 7_000)
-    return () => clearTimeout(hide)
-  }, [greeting])
 
   const close = useCallback(() => {
     setOpen(false)
@@ -303,26 +282,6 @@ export function SupportWidget({
         )}
         style={{ bottom: offset }}
       >
-        <AnimatePresence>
-          {greeting && !open && (
-            <motion.button
-              type="button"
-              onClick={() => openWith()}
-              className="absolute bottom-[calc(100%+12px)] left-0 w-max max-w-[240px] rounded-2xl rounded-bl-md bg-white px-4 py-3 text-left text-sm text-ink shadow-[0_18px_40px_-12px_rgba(42,36,51,0.35)] ring-1 ring-black/5"
-              initial={{ opacity: 0, y: 10, scale: 0.9 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 6, scale: 0.95 }}
-              transition={spring.bouncy}
-              style={{ transformOrigin: 'bottom left' }}
-            >
-              <strong className="flex items-center gap-1">
-                ¿Necesitás ayuda? <Icon name="hola" size={18} />
-              </strong>
-              <span className="text-ink/60">Escribinos: te responde una persona.</span>
-            </motion.button>
-          )}
-        </AnimatePresence>
-
         <motion.button
           ref={fab}
           type="button"
@@ -433,11 +392,7 @@ function Header({
           : ''
 
   return (
-    <div className="relative shrink-0 overflow-hidden bg-[linear-gradient(135deg,#f44e63,#ff7a8a_60%,#c893d7)] text-white">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -top-16 -right-10 size-48 rounded-full bg-white/15 blur-2xl"
-      />
+    <div className="relative shrink-0 overflow-hidden bg-brand text-white">
       <div
         className="relative flex items-center gap-2 px-3 pt-3 pb-3"
         style={{ paddingTop: 'max(12px, env(safe-area-inset-top))' }}
@@ -489,7 +444,7 @@ function Header({
             ¡Hola! <Icon name="hola" size={34} />
           </p>
           <p className="mt-1 text-[0.95rem] text-white/90">
-            ¿En qué te ayudamos? Te responde una persona del equipo, no un bot.
+            ¿En qué te ayudamos? Te responde una persona del equipo.
           </p>
         </motion.div>
       )}

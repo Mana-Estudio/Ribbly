@@ -1,144 +1,77 @@
-import { ArrowRight, Gift, Wand2 } from 'lucide-react'
 import type { Metadata, Route } from 'next'
-import { chapters, founders, principles } from '@/content/about'
-import { getSocialProof } from '@/server/social-proof'
+import Image from 'next/image'
+import { founders } from '@/content/about'
 import { getStorefront } from '@/server/storefront'
 import { ButtonLink } from '@/ui/Button'
-import { Icon } from '@/ui/Icon'
-import { LiftLink } from '@/ui/LiftLink'
-import { Reveal, Stagger, StaggerItem } from '@/ui/motion'
-import { CountUp } from '../_home/primitives'
-import { AboutHero } from './AboutHero'
-import { FounderAvatar } from './FounderAvatar'
-import { Manifesto } from './Manifesto'
-import { Story } from './Story'
-import { Team } from './Team'
+import { PageIntro } from '../_components/PageIntro'
 
 export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
-  title: 'Nosotros',
+  title: 'Quiénes somos',
   description:
-    'Ribbly nació para abrazar a la distancia. Somos Agustín, Santiago y Damián: hacemos regalos digitales con fotos, música y recuerdos que llegan al instante.',
+    'Ribbly es un proyecto argentino de Agustín del Puerto, Santiago Almirón y Damián Coronel. Hacemos regalos digitales con fotos, música y juegos.',
   alternates: { canonical: '/nosotros' },
 }
 
 export default async function AboutPage() {
   const sf = await getStorefront()
-  const proof = await getSocialProof({ themes: sf.themes, salesPaused: sf.salesPaused })
   const sample = sf.themes[0]?.slug ?? 'pareja'
 
-  // Los números salen del catálogo y de las ventas: no hay nada inventado.
-  const stats = [
-    { value: sf.themes.length, label: 'temáticas para elegir' },
-    { value: sf.maxScreens, label: 'sorpresas en una sola Ribbly' },
-    { value: sf.lifetimeDays.max, label: 'días online para abrirla las veces que quiera' },
-    proof.sold
-      ? { value: proof.sold, prefix: '+', label: 'regalos entregados' }
-      : { value: founders.length, label: 'fundadores que te responden en el chat' },
-  ].filter((s) => s.value > 0)
-
   return (
-    <div className="overflow-x-clip bg-white">
-      <AboutHero />
-
-      <section aria-label="Ribbly en números" className="px-4 sm:px-8">
-        <Stagger
-          className="mx-auto grid max-w-5xl grid-cols-2 gap-px overflow-hidden rounded-[32px] bg-black/[0.06] shadow-[0_24px_60px_-35px_rgba(42,36,51,0.35)] ring-1 ring-black/[0.06] lg:grid-cols-4"
-          step={0.08}
-        >
-          {stats.map((s) => (
-            <StaggerItem key={s.label} className="bg-white px-4 py-7 text-center sm:px-6 sm:py-9">
-              <p className="font-display text-[2.6rem] leading-none font-bold text-ink sm:text-5xl">
-                <CountUp to={s.value} prefix={'prefix' in s ? s.prefix : ''} />
-              </p>
-              <p className="mx-auto mt-2.5 max-w-[12rem] text-sm leading-snug text-ink/60">
-                {s.label}
-              </p>
-            </StaggerItem>
-          ))}
-        </Stagger>
-      </section>
-
-      <Story
-        chapters={chapters.map((c) => ({
-          ...c,
-          text: c.text.replace('{temáticas}', String(sf.themes.length)),
-        }))}
+    <div className="bg-white pb-24">
+      <PageIntro
+        title="Quiénes somos"
+        text="Ribbly lo hacemos Agustín, Santiago y Damián desde Buenos Aires."
       />
 
-      <Team founders={founders} />
-
-      <div className="py-16 sm:py-20">
-        <Manifesto principles={principles} />
-      </div>
-
-      <section className="px-4 pb-24 sm:px-8">
-        <Reveal className="mx-auto grid max-w-6xl gap-4 lg:grid-cols-[1.5fr_1fr]">
-          <div className="relative isolate overflow-hidden rounded-[36px] bg-brand px-6 py-12 text-white sm:px-12 sm:py-14">
-            <div
-              aria-hidden
-              className="pointer-events-none absolute -right-20 -bottom-28 -z-10 size-96 rounded-full bg-[#ff8a9a] blur-3xl"
-            />
+      <ul className="mx-auto grid max-w-3xl gap-4 px-5 sm:grid-cols-3 sm:px-8">
+        {founders.map((f) => (
+          <li
+            key={f.name}
+            className="flex items-center gap-4 rounded-3xl bg-paper/50 p-5 sm:flex-col sm:py-7 sm:text-center"
+          >
             <span
               aria-hidden
-              className="pointer-events-none absolute top-6 right-8 -z-10 opacity-25"
+              className="relative grid size-16 shrink-0 place-items-center overflow-hidden rounded-full font-display text-xl font-bold text-ink sm:size-20 sm:text-2xl"
+              style={{ backgroundColor: f.color }}
             >
-              <Icon name="carta-de-amor" size={110} />
+              {f.photo ? (
+                <Image src={f.photo} alt="" fill sizes="80px" className="object-cover" />
+              ) : (
+                f.initials
+              )}
             </span>
-            <h2 className="max-w-md font-display text-3xl leading-[1.08] font-bold text-balance sm:text-[2.6rem]">
-              ¿Tenés a alguien a quien abrazar?
-            </h2>
-            <p className="mt-3 max-w-md text-lg text-white/85">
-              Elegí la temática, personalizala en minutos y mandala por WhatsApp.
-            </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <ButtonLink href="/galeria" variant="white" size="lg">
-                <Gift className="size-5 text-brand" aria-hidden /> Crear mi Ribbly
-              </ButtonLink>
-              <ButtonLink
-                href={`/ejemplo/${sample}/personalizar` as Route}
-                size="lg"
-                className="border-2 border-white/60 bg-transparent shadow-none hover:bg-white/10 hover:shadow-none"
-              >
-                <Wand2 className="size-5" aria-hidden /> Probar gratis
-              </ButtonLink>
-            </div>
-          </div>
-
-          <LiftLink
-            href="/contacto"
-            className="group flex flex-col justify-between gap-8 rounded-[36px] bg-paper/50 px-6 py-10 ring-1 ring-black/5 transition-colors hover:bg-paper/80 sm:px-10"
-          >
-            <div className="flex -space-x-2">
-              {founders.map((f) => (
-                <FounderAvatar
-                  key={f.id}
-                  founder={f}
-                  size={54}
-                  className="ring-4 ring-[#f1eff0]"
-                  still
-                />
-              ))}
-            </div>
-            <div>
-              <h2 className="font-display text-2xl leading-tight font-bold text-ink sm:text-3xl">
-                ¿Una idea, una alianza o ganas de sumarte?
-              </h2>
-              <p className="mt-2 text-ink/65">
-                Prensa, marcas, creadores o alguien que quiere trabajar con nosotros: te leemos.
-              </p>
-              <span className="mt-5 inline-flex items-center gap-2 font-bold text-brand">
-                Escribinos
-                <ArrowRight
-                  className="size-4 transition-transform duration-300 group-hover:translate-x-1"
-                  aria-hidden
-                />
+            <span>
+              <span className="block font-display text-lg leading-tight font-bold text-ink">
+                {f.name}
               </span>
-            </div>
-          </LiftLink>
-        </Reveal>
-      </section>
+              <span className="block text-sm text-ink/60">Cofundador</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+
+      <div className="mx-auto mt-12 max-w-2xl space-y-4 px-5 text-lg leading-relaxed text-ink/75 sm:px-8">
+        <h2 className="font-display text-2xl font-bold text-ink">Qué hacemos</h2>
+        <p>
+          Una Ribbly es un regalo que se recorre en el celular, con las fotos, la música y las
+          palabras de quien lo manda. Nosotros hacemos las temáticas, los juegos y el editor; lo que
+          va adentro lo ponés vos.
+        </p>
+        <p>
+          El chat de ayuda y los mails los contestamos nosotros. Si algo no te funcionó o se te
+          ocurre una idea, escribinos.
+        </p>
+        <div className="flex flex-col gap-3 pt-4 sm:flex-row">
+          <ButtonLink href="/contacto" size="lg">
+            Escribinos
+          </ButtonLink>
+          <ButtonLink href={`/ejemplo/${sample}` as Route} variant="white" size="lg">
+            Ver una Ribbly de ejemplo
+          </ButtonLink>
+        </div>
+      </div>
     </div>
   )
 }

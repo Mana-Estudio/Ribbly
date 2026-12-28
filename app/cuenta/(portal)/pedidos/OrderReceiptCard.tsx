@@ -12,20 +12,18 @@ import {
   Printer,
   Receipt,
   ShieldCheck,
-  Sparkles,
   Tag,
   User,
 } from 'lucide-react'
 import type { Route } from 'next'
-import Link from 'next/link'
 import type { CustomerOrderReceipt } from '@/server/customer/data'
-import { Button } from '@/ui/Button'
+import { ButtonLink } from '@/ui/Button'
 
 export function OrderReceiptCard({ order }: { order: CustomerOrderReceipt }) {
   const [isOpen, setIsOpen] = useState(false)
-  const [copiedKey, setCopiedKey] = useState<'order' | 'mp' | null>(null)
+  const [copiedKey, setCopiedKey] = useState<'mp' | null>(null)
 
-  const copyToClipboard = async (text: string, key: 'order' | 'mp', e?: React.MouseEvent) => {
+  const copyToClipboard = async (text: string, key: 'mp', e?: React.MouseEvent) => {
     e?.stopPropagation()
     try {
       await navigator.clipboard.writeText(text)
@@ -69,17 +67,8 @@ export function OrderReceiptCard({ order }: { order: CustomerOrderReceipt }) {
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span
-                onClick={(e) => copyToClipboard(order.fullId, 'order', e)}
-                className="group inline-flex items-center gap-1.5 rounded-lg bg-neutral-100 px-2 py-0.5 font-mono text-xs font-bold text-neutral-600 transition-colors hover:bg-neutral-200"
-                title="Copiar ID completo de la orden"
-              >
-                <span>#{order.id}</span>
-                {copiedKey === 'order' ? (
-                  <Check className="size-3 text-emerald-600" />
-                ) : (
-                  <Copy className="size-3 text-neutral-400 group-hover:text-neutral-600" />
-                )}
+              <span className="rounded-lg bg-neutral-100 px-2 py-0.5 font-mono text-xs font-bold text-neutral-600">
+                #{order.id}
               </span>
 
               <span
@@ -177,9 +166,6 @@ export function OrderReceiptCard({ order }: { order: CustomerOrderReceipt }) {
                         )}
                       </button>
                     </div>
-                    <span className="mt-1 block text-[10px] text-neutral-400">
-                      Comprobante oficial de la pasarela
-                    </span>
                   </div>
                 ) : (
                   <div className="rounded-2xl border border-neutral-100 bg-white p-3.5 shadow-2xs">
@@ -203,14 +189,14 @@ export function OrderReceiptCard({ order }: { order: CustomerOrderReceipt }) {
                     <span className="font-semibold text-ink">{order.paymentMethodDetail}</span>
                   </div>
                   <span className="mt-1 block text-[10px] text-neutral-400">
-                    {order.isPaid ? 'Pago aprobado y procesado' : 'Estado actual del pago'}
+                    {order.isPaid ? 'Aprobado' : order.status}
                   </span>
                 </div>
 
-                {/* Comprador / Facturación */}
+                {/* Comprador */}
                 <div className="rounded-2xl border border-neutral-100 bg-white p-3.5 shadow-2xs sm:col-span-2 lg:col-span-1">
                   <span className="block text-[11px] font-medium tracking-wide text-neutral-500 uppercase">
-                    Facturado a
+                    A nombre de
                   </span>
                   <div className="mt-1 flex items-center gap-2">
                     <User className="size-4 shrink-0 text-neutral-400" />
@@ -229,14 +215,14 @@ export function OrderReceiptCard({ order }: { order: CustomerOrderReceipt }) {
                   <div className="flex items-center gap-2 text-neutral-600">
                     <Tag className="size-4 text-emerald-600" />
                     <span>
-                      Precio regular:{' '}
+                      Precio de lista:{' '}
                       <span className="font-semibold line-through">
                         ${formatPrice(order.listPrice)}
                       </span>
                     </span>
                   </div>
                   <div className="font-semibold text-emerald-700">
-                    Ahorraste ${formatPrice(order.discount)}
+                    Descuento: ${formatPrice(order.discount)}
                     {order.couponCode && (
                       <span className="ml-1 font-mono font-bold uppercase">
                         ({order.couponCode})
@@ -262,19 +248,16 @@ export function OrderReceiptCard({ order }: { order: CustomerOrderReceipt }) {
                           {order.boxie.statusLabel}
                         </span>
                       </div>
-                      <p className="text-xs text-neutral-500">
-                        Para:{' '}
-                        <strong className="text-neutral-700">
-                          {order.boxie.recipientName || 'Sin agasajado definido'}
-                        </strong>
-                      </p>
+                      {order.boxie.recipientName && (
+                        <p className="text-xs text-neutral-500">
+                          Para:{' '}
+                          <strong className="text-neutral-700">{order.boxie.recipientName}</strong>
+                        </p>
+                      )}
                     </div>
                   </div>
                 ) : (
-                  <div className="flex items-center gap-2 text-xs text-neutral-500">
-                    <Sparkles className="size-4 text-brand" />
-                    <span>Regalo asociado a esta compra</span>
-                  </div>
+                  <span />
                 )}
 
                 <div className="flex items-center gap-2 self-end sm:self-center">
@@ -288,22 +271,27 @@ export function OrderReceiptCard({ order }: { order: CustomerOrderReceipt }) {
                     <span>Imprimir</span>
                   </button>
 
-                  {order.boxie && (
-                    <Link
-                      href={
-                        order.boxie.status === 'ready' && order.boxie.giftUrl
-                          ? (order.boxie.giftUrl as Route)
-                          : (`/cuenta/ribblys/${order.boxie.id}/editar` as Route)
-                      }
-                      target={
-                        order.boxie.status === 'ready' && order.boxie.giftUrl ? '_blank' : undefined
-                      }
+                  {order.boxie?.giftUrl ? (
+                    <ButtonLink
+                      href={order.boxie.giftUrl as Route}
+                      target="_blank"
+                      size="sm"
+                      variant="dark"
                     >
-                      <Button size="sm" variant="dark" className="h-8 text-xs">
-                        {order.boxie.status === 'draft' ? 'Abrir en el editor' : 'Ver regalo'}
-                        <ExternalLink className="size-3" />
-                      </Button>
-                    </Link>
+                      Ver regalo <ExternalLink className="size-3" aria-hidden />
+                    </ButtonLink>
+                  ) : (
+                    order.boxie?.status === 'draft' && (
+                      // Sin precarga: abrir esa ruta cambia el link del editor.
+                      <ButtonLink
+                        href={`/cuenta/ribblys/${order.boxie.id}/editar` as Route}
+                        prefetch={false}
+                        size="sm"
+                        variant="dark"
+                      >
+                        Abrir el editor
+                      </ButtonLink>
+                    )
                   )}
                 </div>
               </div>

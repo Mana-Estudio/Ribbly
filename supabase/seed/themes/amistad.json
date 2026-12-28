@@ -2,13 +2,13 @@
   "slug": "amistad",
   "name": "Amistad",
   "category": "Amistad",
-  "description": "Demostrale lo mucho que lo valorás con un regalo hecho para él o ella.",
+  "description": "Para tu amiga o tu amigo: fotos juntos, una carta, su canción y trivia.",
   "sortOrder": 3,
   "listing": {
     "title": "Ribbly para",
     "highlight": "Amistad",
     "subtitle": "Para esa persona que está en todas.",
-    "cardDescription": "Demuéstrale lo mucho que lo valoras con un regalo hecho para él/ella.",
+    "cardDescription": "Para tu amiga o tu amigo: fotos juntos, una carta, su canción y trivia.",
     "cardColor": "#C893D7",
     "cardTone": "dark",
     "images": [
@@ -16,16 +16,16 @@
       "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?q=80&w=800&auto=format&fit=crop"
     ],
     "features": [
-      "Portada con diseño único para ustedes.",
-      "Las mejores selfies y recuerdos juntos.",
-      "Mensaje especial para agradecer la amistad.",
-      "Ese temazo que cantan a los gritos.",
-      "Espacio final para una sorpresa virtual."
+      "Portada con los nombres de los dos.",
+      "Una anécdota de ustedes, con su foto.",
+      "Tu carta, con una foto.",
+      "El tema que cantan a los gritos, desde YouTube.",
+      "Trivia, tragamonedas y vales para canjear."
     ],
     "guide": {
       "emoji": "👯‍♀️",
-      "title": "Para Agradecer",
-      "text": "Para ese amigo/a de fierro. Un espacio para recordar viajes, anécdotas y risas compartidas."
+      "title": "Para un amigo o una amiga",
+      "text": "Con fotos, una anécdota de ustedes y preguntas para ver cuánto te conoce."
     }
   },
   "config": {

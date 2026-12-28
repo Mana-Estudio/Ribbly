@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import { SUPPORT_TOPICS, type SupportTopic } from '@/domain/support'
 import { PageIntro } from '../_components/PageIntro'
-import { Mark } from '../_home/primitives'
 import { SupportCenterPage } from './SupportCenterPage'
 
 export const metadata: Metadata = {
@@ -23,15 +22,10 @@ export default async function SupportPage({ searchParams }: PageProps<'/soporte'
   const ticketId = one(params.consulta)
 
   return (
-    <div className="overflow-x-clip bg-[linear-gradient(180deg,#fff0f3_0%,#ffffff_35%)] pb-20">
+    <div className="overflow-x-clip bg-paper/40 pb-20">
       <PageIntro
-        eyebrow="Soporte"
-        title={
-          <>
-            Estamos para <Mark>ayudarte</Mark>
-          </>
-        }
-        text="Tus consultas con el equipo, en un solo lugar. Te avisamos por mail cuando respondemos."
+        title="Tus consultas"
+        text="Te avisamos por mail cuando respondemos."
         className="pb-8 sm:pb-10"
       />
       <SupportCenterPage

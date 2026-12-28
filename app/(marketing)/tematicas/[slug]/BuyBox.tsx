@@ -1,7 +1,7 @@
 'use client'
 
 import { AnimatePresence, motion } from 'framer-motion'
-import { Check, Crown, Eye, Gift } from 'lucide-react'
+import { Check, Eye, Gift } from 'lucide-react'
 import type { Route } from 'next'
 import Link from 'next/link'
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
@@ -11,7 +11,7 @@ import { ButtonLink } from '@/ui/Button'
 import { cn } from '@/ui/cn'
 import { Icon } from '@/ui/Icon'
 import { useCurrency } from '@/ui/currency/CurrencyContext'
-import { ease, spring, useCalm } from '@/ui/motion'
+import { ease, spring } from '@/ui/motion'
 import { useBottomBar } from '@/ui/use-bottom-bar'
 
 /** Un plan tal como lo muestra la ficha (lo que incluye en esta temática). */
@@ -44,7 +44,7 @@ interface Props {
   initialPlan?: string | null
   /** Para quién es (lo escribieron en la home): viaja al checkout. */
   recipient?: string
-  /** La próxima fecha de regalo que se viene (urgencia real, del calendario comercial). */
+  /** La fecha de esta temática, si se acerca (del calendario comercial). */
   occasion?: { name: string; daysUntil: number } | null
   /** Lo que va entre el precio y el botón (la lista de características). */
   children?: ReactNode
@@ -84,7 +84,6 @@ export function BuyBox({
   const ctaHidden = useOutOfView(cta)
   const bar = useRef<HTMLDivElement>(null)
   useBottomBar(bar, ctaHidden)
-  const calm = useCalm()
   const { formatPrice } = useCurrency()
 
   const delay = offer?.delaySeconds
@@ -108,7 +107,7 @@ export function BuyBox({
 
   return (
     <>
-      {plans.length > 0 && (
+      {plans.length > 1 && (
         <PlanPicker plans={plans} value={planSlug} onChange={setPlanSlug} slug={slug} />
       )}
       <div className="mt-1 mb-3 flex min-h-12 flex-wrap items-baseline gap-x-3" aria-live="polite">
@@ -142,7 +141,15 @@ export function BuyBox({
             </motion.span>
           )}
         </AnimatePresence>
+        {!active && plans.length === 1 && plan?.compareAtCents && (
+          <s className="text-lg text-neutral-400">{formatPrice(plan.compareAtCents)}</s>
+        )}
       </div>
+      {plans.length === 1 && plan && (
+        <p className="-mt-2 mb-4 text-sm text-neutral-500">
+          {plan.summary} · online {plan.days} días
+        </p>
+      )}
 
       {children}
 
@@ -156,8 +163,8 @@ export function BuyBox({
                 : occasion.daysUntil === 1
                   ? `${occasion.name} es mañana`
                   : `${occasion.name} en ${occasion.daysUntil} días`}
-            </b>{' '}
-            · se manda al instante: llega a tiempo aunque la armes el mismo día.
+            </b>
+            . Se manda al instante, así que llegás aunque la armes el mismo día.
           </span>
         </p>
       )}
@@ -173,45 +180,19 @@ export function BuyBox({
               className="origin-bottom"
             >
               <div className="mb-3 flex items-center gap-3 rounded-2xl border border-amber-300 bg-[#FFFBEA] p-3 text-left text-[#5d4037] shadow-[0_4px_10px_rgba(0,0,0,0.05)]">
-                <motion.span
-                  className="flex"
-                  aria-hidden
-                  animate={calm ? undefined : { rotate: [0, -14, 12, -8, 0] }}
-                  transition={{ duration: 0.9, delay: 0.5 }}
-                >
-                  <Icon name="regalo" size={32} />
-                </motion.span>
-                <div className="flex flex-col">
-                  <strong className="text-[13px] tracking-wide text-red-700 uppercase">
-                    ¡Oferta especial para vos!
-                  </strong>
-                  <p className="mt-0.5 text-xs leading-tight">
-                    Si comprás ya, tenés un{' '}
-                    <span className="rounded bg-red-700 px-1 font-extrabold text-white">
-                      {offer.label}
-                    </span>{' '}
-                    aplicado.
-                  </p>
-                </div>
+                <Icon name="regalo" size={28} />
+                <p className="text-sm leading-tight">
+                  Te sumamos un <strong>{offer.label}</strong>. Ya está aplicado al precio.
+                </p>
               </div>
             </motion.div>
           )}
         </AnimatePresence>
         <div className="relative">
-          {active && (
-            <motion.span
-              aria-hidden
-              className="pointer-events-none absolute inset-0 rounded-2xl border-2 border-brand opacity-0 motion-reduce:hidden"
-              animate={
-                calm ? undefined : { opacity: [0.7, 0], transform: ['scale(1)', 'scale(1.08)'] }
-              }
-              transition={{ duration: 1.6, repeat: Infinity, ease: 'easeOut' }}
-            />
-          )}
           <ButtonLink
             href={href}
             block
-            className="h-auto rounded-2xl py-4 text-center font-display text-base leading-tight tracking-wider text-balance whitespace-normal uppercase"
+            className="h-auto rounded-2xl py-4 text-center font-display text-lg leading-tight text-balance whitespace-normal"
           >
             <Gift className="size-5" aria-hidden /> {label}
           </ButtonLink>
@@ -303,8 +284,8 @@ function PlanPicker({
                 <span className="flex items-center gap-1.5 text-sm font-bold text-ink">
                   {p.name}
                   {p.highlighted && (
-                    <span className="inline-flex items-center gap-0.5 rounded-full bg-brand px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white uppercase">
-                      <Crown className="size-2.5" aria-hidden /> Más elegido
+                    <span className="rounded-full bg-brand px-1.5 py-0.5 text-[10px] font-bold text-white">
+                      Recomendado
                     </span>
                   )}
                 </span>

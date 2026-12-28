@@ -16,7 +16,7 @@ import { Money } from '@/ui/currency/Money'
 import { Reveal } from '@/ui/motion'
 import { SponsorBand } from '@/ui/sponsors/SponsorUnits'
 import { PageIntro } from '../_components/PageIntro'
-import { Mark, SectionHeading } from '../_home/primitives'
+import { SectionHeading } from '../_home/primitives'
 import { themeEmoji } from '../_home/theme-look'
 import { PlanPromises } from '../_plans/PlanCards'
 import { PlanComparison, type ComparisonGroup } from '../_plans/PlanComparison'
@@ -28,9 +28,12 @@ export const dynamic = 'force-dynamic'
 
 export async function generateMetadata(): Promise<Metadata> {
   const sf = await getStorefront()
+  const tiered = sf.plans.length > 1
   return {
-    title: 'Planes y precios',
-    description: `Los planes de Ribbly, desde ${formatARS(sf.priceFromCents)}: pago único, sin suscripción. Compará pantallas, juegos, fotos y días online de cada uno.`,
+    title: tiered ? 'Planes y precios' : 'Precio',
+    description: tiered
+      ? `Los planes de Ribbly, desde ${formatARS(sf.priceFromCents)}, con pago único. Compará pantallas, juegos, fotos y días online de cada uno.`
+      : `Una Ribbly sale ${formatARS(sf.priceFromCents)}, con pago único y todo incluido.`,
     alternates: { canonical: '/precios' },
   }
 }
@@ -38,22 +41,26 @@ export async function generateMetadata(): Promise<Metadata> {
 /** La tabla: primero las pantallas (desde qué plan viene cada una), después los límites. */
 function comparisonOf(sf: Storefront): ComparisonGroup[] {
   const rank = new Map(sf.plans.map((p, i) => [p.slug, i]))
+  // Dos tipos de pantalla con el mismo nombre (las dos trivias) son una sola fila: vale el
+  // primer plan que trae alguna.
+  const screens = new Map<string, { key: string; emoji: string; label: string; from: number }>()
+  for (const row of sf.screens) {
+    const name = screenName(row.kind, slideDefinitions[row.kind].label)
+    const from = rank.get(row.fromPlan) ?? 0
+    const same = screens.get(name.label)
+    if (same) same.from = Math.min(same.from, from)
+    else screens.set(name.label, { key: row.kind, emoji: name.emoji, label: name.label, from })
+  }
   return [
     {
       title: 'Pantallas del regalo',
-      rows: sf.screens.map((row) => {
-        const name = screenName(row.kind, slideDefinitions[row.kind].label)
-        const from = rank.get(row.fromPlan) ?? 0
-        return {
-          key: row.kind,
-          emoji: name.emoji,
-          label: name.label,
-          cells: sf.plans.map((_, i) => i >= from),
-        }
-      }),
+      rows: [...screens.values()].map(({ from, ...row }) => ({
+        ...row,
+        cells: sf.plans.map((_, i) => i >= from),
+      })),
     },
     {
-      title: 'Para personalizar y regalar',
+      title: 'Límites y opciones',
       rows: [
         {
           key: 'pantallas',
@@ -62,7 +69,7 @@ function comparisonOf(sf: Storefront): ComparisonGroup[] {
         },
         {
           key: 'modulos',
-          label: 'Módulos para personalizar',
+          label: 'Pantallas que completás vos',
           cells: sf.plans.map((p) => String(p.modules)),
         },
         {
@@ -80,20 +87,8 @@ function comparisonOf(sf: Storefront): ComparisonGroup[] {
         {
           key: 'dias',
           emoji: 'cuenta-regresiva',
-          label: 'Días online desde que la regalás',
+          label: 'Días online',
           cells: sf.plans.map((p) => `${p.days} días`),
-        },
-        {
-          key: 'link',
-          emoji: 'link',
-          label: 'Link único por WhatsApp o mail',
-          cells: sf.plans.map(() => true),
-        },
-        {
-          key: 'editar',
-          emoji: 'escribir',
-          label: 'La editás hasta bloquearla',
-          cells: sf.plans.map(() => true),
         },
       ],
     },
@@ -101,34 +96,40 @@ function comparisonOf(sf: Storefront): ComparisonGroup[] {
 }
 
 function faqsOf(sf: Storefront) {
-  const recommended = sf.recommended
+  const tiered = sf.plans.length > 1
+  const lifetime = describeLifetime(sf.lifetimeDays)
   return [
+    ...(tiered
+      ? [
+          {
+            question: '¿Qué cambia entre un plan y otro?',
+            answer:
+              'La cantidad de pantallas, juegos, fotos y días online. Cada plan incluye todo lo de los anteriores. El precio no cambia según la temática.',
+          },
+          {
+            question: '¿Puedo cambiar de plan después de comprar?',
+            answer:
+              'El plan se elige al comprar. Si te equivocaste, escribinos por el chat de ayuda antes de bloquear la Ribbly y lo vemos.',
+          },
+        ]
+      : []),
     {
-      question: '¿Qué cambia entre un plan y otro?',
-      answer: `Cada plan suma pantallas, juegos, fotos y días online, e incluye todo lo de los planes de abajo. Todas las temáticas traen lo mismo en cada plan: el precio no cambia según la temática. El regalo queda online ${describeLifetime(sf.lifetimeDays)} según el plan, contados desde que lo bloqueás para regalar.`,
-    },
-    {
-      question: '¿Cuál me conviene?',
-      answer: recommended
-        ? `El más elegido es ${recommended.name}: trae ${recommended.screens} pantallas${recommended.games ? ` y ${recommended.games} juegos` : ''}, y queda online ${recommended.days} días. Si querés algo simple y rápido, el plan más básico alcanza para emocionar; si querés todo, el más completo. Podés probar el editor gratis antes de decidir.`
-        : 'Podés probar el editor gratis antes de decidir: es el mismo que usás después de comprar.',
+      question: '¿Cuánto tiempo queda online?',
+      answer: `${lifetime}${tiered ? ' según el plan' : ''}, contados desde que la bloqueás para regalar.`,
     },
     {
       question: '¿Hay que pagar algo más después?',
       answer:
-        'No. Es un pago único con Mercado Pago (tarjeta, débito o dinero en cuenta): sin suscripciones, sin costos de envío y sin cargos escondidos.',
+        'No. Es un pago único con Mercado Pago (tarjeta de crédito, débito o dinero en cuenta). No es una suscripción.',
     },
-    {
-      question: '¿Tienen descuentos?',
-      answer: sf.welcome
-        ? `Sí: con el código ${sf.welcome.code} tenés ${sf.welcome.discount} en tu primera Ribbly. Lo cargás en el checkout y el descuento se calcula al instante.`
-        : 'Cada tanto hay promociones: seguinos en Instagram para enterarte primero.',
-    },
-    {
-      question: '¿Puedo cambiar de plan después de comprar?',
-      answer:
-        'El plan se elige al comprar. Si te equivocaste de plan, escribinos por el chat de ayuda antes de bloquear la Ribbly y lo vemos juntos.',
-    },
+    ...(sf.welcome
+      ? [
+          {
+            question: '¿Tienen descuentos?',
+            answer: `Sí: con el código ${sf.welcome.code} tenés ${sf.welcome.discount} en tu primera Ribbly. Lo cargás en el checkout.`,
+          },
+        ]
+      : []),
   ]
 }
 
@@ -226,6 +227,7 @@ export default async function PricingPage({ searchParams }: PageProps<'/precios'
     0,
     plans.findIndex((p) => p.slug === sf.recommended?.slug),
   )
+  const sponsor = sponsorFor(sponsors, 'precios')
   const sample = sf.themes[0]?.slug ?? 'pareja'
   const editorHref = `/ejemplo/${sample}/personalizar` as Route
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? null
@@ -233,22 +235,17 @@ export default async function PricingPage({ searchParams }: PageProps<'/precios'
   return (
     <div className="overflow-x-clip bg-paper pb-24">
       <PageIntro
-        eyebrow="Planes y precios"
-        title={
-          <>
-            Armá tu Ribbly, <Mark>mirá el precio</Mark>
-          </>
-        }
+        title={tiered ? 'Planes y precios' : 'Precio'}
         text={
           tiered ? (
             <>
-              Elegí la temática y lo que querés que traiga: te decimos en qué plan entra y cuánto
-              sale. Un solo pago, desde <Money cents={sf.priceFromCents} />.
+              Marcá lo que querés que traiga y te decimos qué plan necesitás. Pago único, desde{' '}
+              <Money cents={sf.priceFromCents} />.
             </>
           ) : (
             <>
-              Un solo pago de <Money cents={sf.priceFromCents} />, todo incluido, en cualquier
-              temática.
+              Pago único de <Money cents={sf.priceFromCents} />, con todo incluido. Sale lo mismo en
+              cualquier temática.
             </>
           )
         }
@@ -282,13 +279,8 @@ export default async function PricingPage({ searchParams }: PageProps<'/precios'
       {tiered && sf.screens.length > 0 && (
         <section aria-labelledby="comparar-title" className="px-4 pt-20 sm:px-8 sm:pt-24">
           <SectionHeading
-            eyebrow="Pantalla por pantalla"
-            title={
-              <span id="comparar-title">
-                Qué trae <Mark>cada plan</Mark>
-              </span>
-            }
-            text="Un plan incluye todo lo de los de abajo. Lo que ves acá es lo que va a vivir quien la reciba."
+            title={<span id="comparar-title">Qué trae cada plan</span>}
+            text="Cada plan incluye todo lo de los anteriores."
           />
           <PlanComparison
             plans={sf.plans}
@@ -299,11 +291,11 @@ export default async function PricingPage({ searchParams }: PageProps<'/precios'
         </section>
       )}
 
-      <section aria-label="Ribbly para marcas" className="px-4 pt-20 sm:px-8 sm:pt-24">
-        <Reveal>
-          <SponsorBand sponsor={sponsorFor(sponsors, 'precios')} />
-        </Reveal>
-      </section>
+      {sponsor && (
+        <section aria-label="Publicidad" className="px-4 pt-20 sm:px-8 sm:pt-24">
+          <SponsorBand sponsor={sponsor} />
+        </section>
+      )}
 
       <section
         aria-labelledby="precios-preguntas"
@@ -312,13 +304,8 @@ export default async function PricingPage({ searchParams }: PageProps<'/precios'
         <div>
           <SectionHeading
             align="left"
-            eyebrow="Antes de elegir"
-            title={
-              <span id="precios-preguntas">
-                Preguntas sobre los <Mark>planes</Mark>
-              </span>
-            }
-            text="¿Te queda alguna otra? Tocá el botón de ayuda y te respondemos por chat."
+            title={<span id="precios-preguntas">Preguntas frecuentes</span>}
+            text="Si te queda alguna otra, escribinos por el chat de ayuda."
             className="lg:mb-8"
           />
           <div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-center lg:justify-start">

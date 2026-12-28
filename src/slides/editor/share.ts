@@ -8,13 +8,11 @@ export function giftShareMessage(p: {
   const lines = [
     greeting,
     '',
-    'Te preparé un regalo digital interactivo muy especial con nuestras fotos y recuerdos.',
-    '',
-    'Tocá el link para abrir tu regalo desde el celular:',
+    'Te armé un regalo. Se abre con este link, mejor desde el celular:',
     p.url,
   ]
   if (p.hasPassword) {
-    lines.push('', 'Le puse clave por privacidad. La clave te la paso por acá aparte.')
+    lines.push('', 'Tiene clave: te la paso aparte.')
   }
   return lines.join('\n')
 }

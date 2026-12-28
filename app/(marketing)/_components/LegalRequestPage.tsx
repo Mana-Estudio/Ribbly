@@ -56,8 +56,8 @@ const COPY: Record<
 export function LegalRequestPage({ request }: { request: SupportRequest }) {
   const copy = COPY[request]
   return (
-    <div className="overflow-x-clip bg-[linear-gradient(180deg,#fff0f3_0%,#ffffff_45%)] pb-24">
-      <PageIntro eyebrow="Trámites" title={copy.title} text={copy.text} />
+    <div className="overflow-x-clip bg-paper/40 pb-24">
+      <PageIntro title={copy.title} text={copy.text} />
 
       <div className="mx-auto grid max-w-5xl grid-cols-1 gap-8 px-5 sm:px-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-12">
         <div className="space-y-4">

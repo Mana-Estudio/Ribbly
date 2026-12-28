@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { calculateNextOccurrence, getCustomerSpecialDates } from './reminders'
+import { calculateNextOccurrence, getCustomerSpecialDates, isValidDate } from './reminders'
 import type { User } from '@supabase/supabase-js'
 
 describe('calculateNextOccurrence', () => {
@@ -29,6 +29,34 @@ describe('calculateNextOccurrence', () => {
     expect(res.daysUntil).toBeGreaterThan(100)
     expect(res.nextDateFormatted).toBe('15 de enero')
     expect(res.status).toBe('later')
+  })
+})
+
+describe('el año del próximo aviso', () => {
+  it('un cumpleaños de enero avisado en diciembre cuenta para el año que viene', () => {
+    // Antes se marcaba con el año en curso y en enero se avisaba otra vez.
+    const december = calculateNextOccurrence(5, 1, new Date('2026-12-28T12:00:00Z'))
+    const january = calculateNextOccurrence(5, 1, new Date('2027-01-02T12:00:00Z'))
+    expect(december.nextYear).toBe(2027)
+    expect(january.nextYear).toBe(2027)
+  })
+})
+
+describe('isValidDate', () => {
+  it('acepta fechas que existen (el 29 de febrero también)', () => {
+    expect(isValidDate(31, 12)).toBe(true)
+    expect(isValidDate(29, 2)).toBe(true)
+  })
+
+  it('rechaza las que no', () => {
+    for (const [day, month] of [
+      [31, 2],
+      [31, 4],
+      [0, 5],
+      [10, 13],
+      [1.5, 3],
+    ] as const)
+      expect(isValidDate(day, month), `${day}/${month}`).toBe(false)
   })
 })
 

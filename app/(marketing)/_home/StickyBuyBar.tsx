@@ -68,7 +68,7 @@ export function StickyBuyBar({
           <div className="mx-auto flex max-w-md items-center gap-3 rounded-[22px] bg-white/95 p-2 pl-4 shadow-[0_18px_50px_rgba(42,36,51,0.22)] ring-1 ring-black/5 backdrop-blur">
             <div className="min-w-0 flex-1 leading-tight">
               <p className="truncate text-xs font-semibold text-neutral-500">
-                {salesPaused ? 'Ventas pausadas por un rato' : 'Regalo digital · llega al instante'}
+                {salesPaused ? 'Ventas pausadas por un rato' : 'Pago único'}
               </p>
               <p className="truncate font-display text-xl font-bold text-ink">
                 {salesPaused ? 'Probala gratis' : priceText(price)}

@@ -7,7 +7,6 @@ import {
   useInView,
   useMotionValue,
   useSpring,
-  useTransform,
   type MotionValue,
 } from 'framer-motion'
 import { ArrowRight } from 'lucide-react'
@@ -21,16 +20,13 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   type PointerEvent,
-  type ReactNode,
 } from 'react'
 import type { Occasion } from '@/content/home'
-import { themeDetail } from '@/content/social-proof'
-import { isFresh, timeAgo, type PurchaseEvent } from '@/domain/social-proof'
 import type { Showcase, ShowcaseSlide, ShowcaseTheme } from '@/slides/showcase'
 import { cn } from '@/ui/cn'
-import { Emoji, EmojiText } from '@/ui/Icon'
+import { Emoji } from '@/ui/Icon'
 import { SLIDE_SPRING } from '@/slides/player/motion'
-import { Float, ease, spring, useCalm } from '@/ui/motion'
+import { ease, spring, useCalm } from '@/ui/motion'
 import {
   CoverScene,
   LetterScene,
@@ -40,8 +36,8 @@ import {
   TriviaScene,
   type SceneProps,
 } from './hero-scenes'
-import { PhoneFrame, useMouseParallax, useTilt } from './primitives'
-import { avatarGradient, lookOf, type HomeTheme } from './theme-look'
+import { PhoneFrame } from './primitives'
+import { lookOf, type HomeTheme } from './theme-look'
 
 /**
  * Las pantallas de verdad se cargan aparte (registro de pantallas y sus
@@ -143,28 +139,16 @@ const LEFT = 'right-[calc(100%-36px)] sm:right-[calc(100%-18px)]'
 const RIGHT = 'left-[calc(100%-48px)] sm:left-[calc(100%-18px)]'
 
 /**
- * Dónde flotan las etiquetas alrededor del celular (de arriba abajo) y cuánto
- * las corre el mouse. En una columna (celulares y tablets) se ve solo la parte
- * de arriba del celular: van dos, la de la derecha más arriba (como en el
- * boceto). En escritorio, las cinco; entre lg y xl las de la derecha no entran
- * entre el celular y el borde de la pantalla y quedan solo las de la izquierda.
+ * Dónde van las etiquetas alrededor del celular (de arriba abajo). En una
+ * columna (celulares y tablets) se ve solo la parte de arriba del celular: van
+ * dos. En escritorio, cuatro; entre lg y xl las de la derecha no entran entre
+ * el celular y el borde de la pantalla y quedan solo las de la izquierda.
  */
-const CHIP_SPOTS: { className: string; depth: number; float: number; delay: number }[] = [
-  { className: `${LEFT} top-[12%] lg:block`, depth: 16, float: 6, delay: 0.9 },
-  {
-    className: `${RIGHT} top-[13%] block max-[359px]:hidden lg:top-[27%] lg:hidden xl:block`,
-    depth: -12,
-    float: 7,
-    delay: 1,
-  },
-  {
-    className: `${LEFT} top-[29%] block max-[359px]:hidden lg:top-[45%]`,
-    depth: 20,
-    float: 5.5,
-    delay: 1.1,
-  },
-  { className: `${RIGHT} top-[61%] xl:block`, depth: -16, float: 6.5, delay: 1.2 },
-  { className: `${LEFT} top-[78%] lg:block`, depth: 12, float: 6, delay: 1.3 },
+const CHIP_SPOTS: { className: string }[] = [
+  { className: `${LEFT} top-[12%] lg:block` },
+  { className: `${RIGHT} top-[13%] block max-[359px]:hidden lg:top-[27%] lg:hidden xl:block` },
+  { className: `${LEFT} top-[29%] block max-[359px]:hidden lg:top-[45%]` },
+  { className: `${RIGHT} top-[61%] xl:block` },
 ]
 
 /** Segundos sin tocar nada para que la Ribbly vuelva a pasar sola. */
@@ -191,25 +175,15 @@ const STEP_KEYS: Record<string, 1 | -1> = {
   ArrowLeft: -1,
 }
 
-/** Hacia dónde salen las chispas de un toque. */
-const SPARKS = [
-  [0, -34],
-  [28, -20],
-  [30, 14],
-  [0, 32],
-  [-30, 14],
-  [-28, -20],
-] as const
-
 type Hint = 'open' | 'next' | 'back' | 'again' | 'paused' | 'play'
 
 const HINTS: Record<Hint, string> = {
-  open: 'Abrir 🎁',
-  next: 'Seguir ↓',
-  back: '↑ Volver',
-  again: 'De nuevo ↺',
+  open: 'Abrir',
+  next: 'Seguir',
+  back: 'Volver',
+  again: 'De nuevo',
   paused: 'En pausa',
-  play: 'Tocá 👆',
+  play: 'Tocá',
 }
 
 /** El resorte del maquetador, y el lugar en el mazo (arriba o abajo) sin animarse. */
@@ -284,17 +258,11 @@ function itemsOf(showcase: Showcase | null, slug: string, mix: boolean): Item[] 
   ]
 }
 
-/** Dónde va la compra reciente (a la derecha, abajo); el resto son momentos para regalarla. */
-const PURCHASE_SPOT = 3
-
-type Spot = { type: 'occasions'; list: Occasion[] } | { type: 'purchase' }
-
 /**
- * Las etiquetas de alrededor: los momentos para regalarla repartidos entre los
- * lugares (cada uno va pasando los suyos) y, si hay ventas, una compra reciente.
- * Los momentos se intercalan por temática: arrancan uno de cada una.
+ * Los momentos para regalarla, repartidos entre los lugares de alrededor (cada
+ * uno va pasando los suyos). Se intercalan por temática: arrancan uno de cada una.
  */
-function spotsOf(occasions: Occasion[], purchases: boolean): Spot[] {
+function spotsOf(occasions: Occasion[]): Occasion[][] {
   const byTheme = new Map<string, Occasion[]>()
   for (const o of occasions) byTheme.set(o.theme, [...(byTheme.get(o.theme) ?? []), o])
   const groups = [...byTheme.values()]
@@ -302,12 +270,7 @@ function spotsOf(occasions: Occasion[], purchases: boolean): Spot[] {
   for (let i = 0; mixed.length < occasions.length; i++) {
     for (const group of groups) if (group[i]) mixed.push(group[i]!)
   }
-  const places = CHIP_SPOTS.map((_, i) => i).filter((i) => !purchases || i !== PURCHASE_SPOT)
-  return CHIP_SPOTS.map((_, i): Spot => {
-    if (purchases && i === PURCHASE_SPOT) return { type: 'purchase' }
-    const place = places.indexOf(i)
-    return { type: 'occasions', list: mixed.filter((_, k) => k % places.length === place) }
-  })
+  return CHIP_SPOTS.map((_, i) => mixed.filter((_, k) => k % CHIP_SPOTS.length === i))
 }
 
 /**
@@ -319,8 +282,7 @@ function spotsOf(occasions: Occasion[], purchases: boolean): Spot[] {
  *
  * Se puede tocar: la izquierda vuelve, la derecha sigue, mantener apretado
  * pausa y los juegos se juegan de verdad (si nadie los toca, se juegan solos).
- * Alrededor flotan los momentos para regalarla (tocarlos elige esa temática)
- * y una compra reciente de verdad.
+ * Alrededor van los momentos para regalarla (tocarlos elige esa temática).
  */
 export function HeroPreview({
   theme,
@@ -328,7 +290,6 @@ export function HeroPreview({
   name,
   showcase,
   occasions,
-  purchases,
   mix,
   onPickTheme,
 }: {
@@ -338,8 +299,6 @@ export function HeroPreview({
   showcase: Showcase | null
   /** Los momentos para regalarla (las etiquetas de alrededor). */
   occasions: Occasion[]
-  /** Compras recientes de verdad (una etiqueta las va pasando). */
-  purchases: PurchaseEvent[]
   /** Intercalar lo mejor de cada Ribbly (todavía no eligieron temática). */
   mix: boolean
   onPickTheme(slug: string): void
@@ -352,11 +311,9 @@ export function HeroPreview({
   const inView = useInView(phone, { amount: 0.35 })
   // Con apenas un pedacito a la vista, la pantalla sigue animada.
   const visible = useInView(phone)
-  const tilt = useTilt(7)
-  const mouse = useMouseParallax()
 
   const items = itemsOf(showcase, theme.slug, mix)
-  const spots = spotsOf(occasions, purchases.length > 0)
+  const spots = spotsOf(occasions)
   const hasReal = items.some((i) => i.type === 'real')
 
   // La pantalla que se ve y de qué lado entró (1 adelante, -1 atrás, 0 sin deslizar).
@@ -368,7 +325,7 @@ export function HeroPreview({
   const [nameIndex, setNameIndex] = useState(0)
   // De qué lado del celular está el mouse (null: afuera); `control`: sobre algo que se toca.
   const [zone, setZone] = useState<'back' | 'forward' | 'control' | null>(null)
-  const [sparks, setSparks] = useState<{ id: number; x: number; y: number; particle: string }[]>([])
+  const [sparks, setSparks] = useState<{ id: number; x: number; y: number }[]>([])
   const [warm, setWarm] = useState(false)
   const progress = useMotionValue(0)
 
@@ -442,9 +399,6 @@ export function HeroPreview({
   const pointerX = useSpring(px, { stiffness: 140, damping: 20 })
   const pointerY = useSpring(py, { stiffness: 140, damping: 20 })
   const pointer = { x: pointerX, y: pointerY }
-  // El celular entero se corre un poco al revés que las etiquetas.
-  const driftX = useTransform(mouse.x, (v) => v * -10)
-  const driftY = useTransform(mouse.y, (v) => v * -8)
   // La etiqueta que sigue al mouse y dice qué hace el toque.
   const cursorX = useSpring(0, { stiffness: 600, damping: 40 })
   const cursorY = useSpring(0, { stiffness: 600, damping: 40 })
@@ -454,17 +408,15 @@ export function HeroPreview({
   const demo = useRef(false)
   useEffect(() => () => clearTimeout(hold.current.timer), [])
 
-  const particleOf = (i: Item) => lookOf(i.type === 'real' ? i.theme.slug : theme.slug).particle
-
-  /** Chispas en un punto del lienzo, con lo que flota en la temática. */
-  const sparkAt = (x: number, y: number, particle: string) => {
+  /** Una onda en un punto del lienzo. */
+  const sparkAt = (x: number, y: number) => {
     if (calm) return
     const id = ++sparkId.current
-    setSparks((s) => [...s.slice(-3), { id, x, y, particle }])
+    setSparks((s) => [...s.slice(-3), { id, x, y }])
     setTimeout(() => setSparks((s) => s.filter((p) => p.id !== id)), 800)
   }
 
-  // Si nadie la toca, el juego de la pantalla se juega solo, con chispas donde "toca".
+  // Si nadie la toca, el juego de la pantalla se juega solo, con una onda donde "toca".
   const demoTap = useEffectEvent((selector: string) => {
     const root = canvas.current
     const target = root?.querySelector<HTMLElement>(
@@ -474,11 +426,7 @@ export function HeroPreview({
     const r = root.getBoundingClientRect()
     const t = target.getBoundingClientRect()
     const scale = r.width / CANVAS
-    sparkAt(
-      (t.left + t.width / 2 - r.left) / scale,
-      (t.top + t.height / 2 - r.top) / scale,
-      particleOf(item),
-    )
+    sparkAt((t.left + t.width / 2 - r.left) / scale, (t.top + t.height / 2 - r.top) / scale)
     // Un juego que se juega solo no hace vibrar el celular de quien mira (la
     // piñata vibra con cada golpe): durante el toque, vibrar no hace nada.
     const vibrate = Object.getOwnPropertyDescriptor(navigator, 'vibrate')
@@ -503,7 +451,6 @@ export function HeroPreview({
   }, [running, taps, item.id, item.seconds, progress])
 
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    tilt.handlers.onPointerMove(e)
     if (e.pointerType !== 'mouse') return
     const r = e.currentTarget.getBoundingClientRect()
     const x = (e.clientX - r.left) / r.width
@@ -529,7 +476,6 @@ export function HeroPreview({
     )
   }
   const onPointerLeave = () => {
-    tilt.handlers.onPointerLeave()
     px.set(0)
     py.set(0)
     setZone(null)
@@ -549,13 +495,13 @@ export function HeroPreview({
     setHeld(false)
   }
 
-  /** Chispas donde se tocó. */
+  /** La onda donde se tocó. */
   const spark = (e: MouseEvent) => {
     const el = canvas.current
     if (!el || e.detail === 0) return
     const r = el.getBoundingClientRect()
     const scale = r.width / CANVAS
-    sparkAt((e.clientX - r.left) / scale, (e.clientY - r.top) / scale, particleOf(item))
+    sparkAt((e.clientX - r.left) / scale, (e.clientY - r.top) / scale)
   }
 
   const tap = (e: MouseEvent<HTMLButtonElement>, step: 1 | -1) => {
@@ -625,224 +571,179 @@ export function HeroPreview({
       ref={phone}
       // En escritorio con poca altura (laptops de 768 px), el celular es un poco más chico: entra entero.
       className="relative mx-auto w-[224px] [--s:0.7343] sm:w-[270px] sm:[--s:0.8951] lg:w-[300px] lg:[--s:1] lg:[@media(max-height:800px)]:w-[264px] lg:[@media(max-height:800px)]:[--s:0.8741]"
-      initial={{ opacity: 0, y: 70, rotate: 8 }}
-      animate={{ opacity: 1, y: 0, rotate: 3 }}
-      transition={{ ...spring.gentle, delay: 0.25 }}
+      initial={{ opacity: 0, y: 24 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={spring.gentle}
     >
       {/* En una columna el celular se difumina hacia abajo hasta --peek (Hero.tsx).
           La máscara recorta todo lo que sale de esta caja: se agranda 40 px para
           cada lado (y arriba) para que el celular flote y tenga sombra sin cortarse. */}
-      <motion.div
-        className="max-lg:-mx-10 max-lg:-mt-10 max-lg:[mask-image:linear-gradient(to_bottom,#000_calc(var(--peek)-90px),transparent_calc(var(--peek)+30px))] max-lg:px-10 max-lg:pt-10"
-        style={{ x: driftX, y: driftY }}
-      >
-        <Float distance={12} rotate={-1.5} duration={7}>
-          <motion.div
-            className="relative"
-            style={tilt.style}
-            onPointerMove={onPointerMove}
-            onPointerLeave={onPointerLeave}
-          >
-            {/* En una columna, la sombra larga de abajo no entra en la caja de la máscara
+      <div className="max-lg:-mx-10 max-lg:-mt-10 max-lg:[mask-image:linear-gradient(to_bottom,#000_calc(var(--peek)-90px),transparent_calc(var(--peek)+30px))] max-lg:px-10 max-lg:pt-10">
+        <div className="relative" onPointerMove={onPointerMove} onPointerLeave={onPointerLeave}>
+          {/* En una columna, la sombra larga de abajo no entra en la caja de la máscara
                 (se cortaría en seco a los costados): una corta, que entra. */}
-            <PhoneFrame className="max-lg:shadow-[0_0_34px_-14px_rgba(42,36,51,0.5)]">
-              <div
-                role="region"
-                aria-roledescription="vista previa"
-                aria-label={`Ribbly de muestra para ${shownName}`}
-                onKeyDown={onKeyDown}
-                onClickCapture={onCanvasClick}
-                ref={canvas}
-                className="absolute top-0 left-0 w-[286px] origin-top-left select-none [-webkit-touch-callout:none]"
-                style={{ transform: 'scale(var(--s))', height: 'calc(100% / var(--s))' }}
-              >
-                {warm && (
-                  <div aria-hidden className="invisible absolute inset-0 -z-10">
-                    {theme.images.slice(0, 2).map((src, i) => (
-                      <Image
-                        key={src}
-                        src={src}
-                        alt=""
-                        fill
-                        sizes={i === 0 ? '320px' : '120px'}
-                        loading="eager"
-                      />
-                    ))}
-                  </div>
-                )}
+          <PhoneFrame className="max-lg:shadow-[0_0_34px_-14px_rgba(42,36,51,0.5)]">
+            <div
+              role="region"
+              aria-roledescription="vista previa"
+              aria-label={`Ribbly de muestra para ${shownName}`}
+              onKeyDown={onKeyDown}
+              onClickCapture={onCanvasClick}
+              ref={canvas}
+              className="absolute top-0 left-0 w-[286px] origin-top-left select-none [-webkit-touch-callout:none]"
+              style={{ transform: 'scale(var(--s))', height: 'calc(100% / var(--s))' }}
+            >
+              {warm && (
+                <div aria-hidden className="invisible absolute inset-0 -z-10">
+                  {theme.images.slice(0, 2).map((src, i) => (
+                    <Image
+                      key={src}
+                      src={src}
+                      alt=""
+                      fill
+                      sizes={i === 0 ? '320px' : '120px'}
+                      loading="eager"
+                    />
+                  ))}
+                </div>
+              )}
 
-                {/* Los toques: la izquierda vuelve, el resto sigue (en la portada, todo abre). */}
-                <div className="absolute inset-0 flex">
-                  {(
+              {/* Los toques: la izquierda vuelve, el resto sigue (en la portada, todo abre). */}
+              <div className="absolute inset-0 flex">
+                {(
+                  [
+                    [index === 0 ? 1 : -1, index === 0 ? 'Abrir Ribbly' : 'Pantalla anterior'],
                     [
-                      [index === 0 ? 1 : -1, index === 0 ? 'Abrir Ribbly' : 'Pantalla anterior'],
-                      [
-                        1,
-                        index === 0
-                          ? 'Abrir Ribbly'
-                          : index === last
-                            ? 'Ver de nuevo'
-                            : 'Pantalla siguiente',
-                      ],
-                    ] as const
-                  ).map(([step, label], i) => (
-                    <button
-                      key={i}
-                      type="button"
-                      aria-label={label}
-                      className={cn(
-                        'h-full cursor-pointer outline-none focus-visible:bg-white/10',
-                        i === 0 ? 'w-[30%]' : 'flex-1',
-                      )}
-                      onPointerDown={press}
-                      onPointerUp={release}
-                      onPointerCancel={release}
-                      onContextMenu={(e) => e.preventDefault()}
-                      onClick={(e) => tap(e, step)}
-                    />
-                  ))}
-                </div>
-
-                <div className="pointer-events-none absolute inset-0 z-10">
-                  <AnimatePresence initial={false} custom={dir}>
-                    <motion.div
-                      key={item.id}
-                      className="absolute inset-0 overflow-hidden shadow-[0_-10px_40px_rgba(0,0,0,0.22)]"
-                      custom={dir}
-                      variants={deck}
-                      initial="enter"
-                      animate="center"
-                      exit="exit"
-                    >
-                      {item.type === 'cover' ? (
-                        <CoverScene
-                          theme={theme}
-                          typed={typed}
-                          example={example}
-                          pointer={pointer}
-                        />
-                      ) : item.type === 'scene' ? (
-                        <Scene id={item.scene} {...props} />
-                      ) : (
-                        <HeroReel
-                          theme={item.theme}
-                          item={item.slide}
-                          order={index}
-                          canvas={CANVAS}
-                          name={shownName}
-                          active={visible}
-                          onNext={() => go(index + 1)}
-                          onRestart={() => go(0)}
-                        />
-                      )}
-                    </motion.div>
-                  </AnimatePresence>
-                </div>
-
-                <div className="pointer-events-none absolute inset-x-3 top-8 z-20 flex gap-[3px]">
-                  {items.map((s, i) => (
-                    <span
-                      key={s.id}
-                      className={cn(
-                        'h-[3px] flex-1 overflow-hidden rounded-full transition-colors duration-500',
-                        item.light ? 'bg-ink/15' : 'bg-white/35',
-                      )}
-                    >
-                      <Fill
-                        progress={progress}
-                        state={i < index ? 'done' : i === index ? 'current' : 'next'}
-                        className={item.light ? 'bg-ink/75' : 'bg-white'}
-                      />
-                    </span>
-                  ))}
-                </div>
-
-                {sparks.map((s) => (
-                  <span
-                    key={s.id}
-                    aria-hidden
-                    className="pointer-events-none absolute z-30"
-                    style={{ left: s.x, top: s.y }}
-                  >
-                    <motion.span
-                      className="absolute -top-5 -left-5 size-10 rounded-full border-2 border-white shadow-[0_0_12px_rgba(255,255,255,0.6)]"
-                      initial={{ scale: 0.2, opacity: 0.9 }}
-                      animate={{ scale: 1.5, opacity: 0 }}
-                      transition={{ duration: 0.5, ease: ease.out }}
-                    />
-                    {SPARKS.map(([x, y], i) => (
-                      <motion.span
-                        key={i}
-                        className="absolute -top-2 -left-1.5 text-sm [text-shadow:0_1px_4px_rgba(0,0,0,0.25)]"
-                        style={{ color: i % 2 ? '#fff' : theme.color }}
-                        initial={{ x: 0, y: 0, opacity: 1, scale: 0.4 }}
-                        animate={{ x, y, opacity: 0, scale: 1.15 }}
-                        transition={{ duration: 0.7, ease: ease.out }}
-                      >
-                        {s.particle}
-                      </motion.span>
-                    ))}
-                  </span>
+                      1,
+                      index === 0
+                        ? 'Abrir Ribbly'
+                        : index === last
+                          ? 'Ver de nuevo'
+                          : 'Pantalla siguiente',
+                    ],
+                  ] as const
+                ).map(([step, label], i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    aria-label={label}
+                    className={cn(
+                      'h-full cursor-pointer outline-none focus-visible:bg-white/10',
+                      i === 0 ? 'w-[30%]' : 'flex-1',
+                    )}
+                    onPointerDown={press}
+                    onPointerUp={release}
+                    onPointerCancel={release}
+                    onContextMenu={(e) => e.preventDefault()}
+                    onClick={(e) => tap(e, step)}
+                  />
                 ))}
-
-                <p className="sr-only" aria-live="polite">
-                  {auto ? '' : `Pantalla ${index + 1} de ${items.length}: ${item.label}`}
-                </p>
               </div>
 
-              <motion.div
-                aria-hidden
-                className="pointer-events-none absolute inset-0 z-30 mix-blend-soft-light"
-                style={{ background: tilt.glare }}
-              />
-            </PhoneFrame>
+              <div className="pointer-events-none absolute inset-0 z-10">
+                <AnimatePresence initial={false} custom={dir}>
+                  <motion.div
+                    key={item.id}
+                    className="absolute inset-0 overflow-hidden shadow-[0_-10px_40px_rgba(0,0,0,0.22)]"
+                    custom={dir}
+                    variants={deck}
+                    initial="enter"
+                    animate="center"
+                    exit="exit"
+                  >
+                    {item.type === 'cover' ? (
+                      <CoverScene theme={theme} typed={typed} example={example} pointer={pointer} />
+                    ) : item.type === 'scene' ? (
+                      <Scene id={item.scene} {...props} />
+                    ) : (
+                      <HeroReel
+                        theme={item.theme}
+                        item={item.slide}
+                        order={index}
+                        canvas={CANVAS}
+                        name={shownName}
+                        active={visible}
+                        onNext={() => go(index + 1)}
+                        onRestart={() => go(0)}
+                      />
+                    )}
+                  </motion.div>
+                </AnimatePresence>
+              </div>
 
-            <AnimatePresence>
-              {shownHint && (
-                <motion.span
-                  key="cursor"
-                  aria-hidden
-                  className="pointer-events-none absolute top-0 left-0 z-50"
-                  style={{ x: cursorX, y: cursorY }}
-                  initial={{ opacity: 0, scale: 0.5 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.5 }}
-                  transition={spring.snappy}
-                >
-                  <span className="mt-4 ml-4 block rounded-full bg-ink/85 px-3 py-1.5 text-xs font-bold whitespace-nowrap text-white shadow-[0_8px_20px_rgba(42,36,51,0.3)] backdrop-blur">
-                    <EmojiText text={HINTS[shownHint]} />
+              <div className="pointer-events-none absolute inset-x-3 top-8 z-20 flex gap-[3px]">
+                {items.map((s, i) => (
+                  <span
+                    key={s.id}
+                    className={cn(
+                      'h-[3px] flex-1 overflow-hidden rounded-full transition-colors duration-500',
+                      item.light ? 'bg-ink/15' : 'bg-white/35',
+                    )}
+                  >
+                    <Fill
+                      progress={progress}
+                      state={i < index ? 'done' : i === index ? 'current' : 'next'}
+                      className={item.light ? 'bg-ink/75' : 'bg-white'}
+                    />
                   </span>
-                </motion.span>
-              )}
-            </AnimatePresence>
-          </motion.div>
-        </Float>
-      </motion.div>
+                ))}
+              </div>
 
-      {spots.map((spot, i) =>
-        spot.type === 'occasions' ? (
-          <OccasionChip
-            key={i}
-            {...CHIP_SPOTS[i]!}
-            list={spot.list}
-            offset={i * 1.3}
-            running={inView && !calm}
-            mouse={mouse}
-            onPick={(o) => {
-              if (themes.some((t) => t.slug === o.theme)) onPickTheme(o.theme)
-            }}
-          />
-        ) : (
-          <PurchaseChip
-            key={i}
-            {...CHIP_SPOTS[i]!}
-            events={purchases}
-            themes={themes}
-            running={inView && !calm}
-            mouse={mouse}
-          />
-        ),
-      )}
+              {sparks.map((s) => (
+                <span
+                  key={s.id}
+                  aria-hidden
+                  className="pointer-events-none absolute z-30"
+                  style={{ left: s.x, top: s.y }}
+                >
+                  <motion.span
+                    className="absolute -top-5 -left-5 size-10 rounded-full border-2 border-white shadow-[0_0_12px_rgba(255,255,255,0.6)]"
+                    initial={{ scale: 0.2, opacity: 0.9 }}
+                    animate={{ scale: 1.5, opacity: 0 }}
+                    transition={{ duration: 0.5, ease: ease.out }}
+                  />
+                </span>
+              ))}
+
+              <p className="sr-only" aria-live="polite">
+                {auto ? '' : `Pantalla ${index + 1} de ${items.length}: ${item.label}`}
+              </p>
+            </div>
+          </PhoneFrame>
+
+          <AnimatePresence>
+            {shownHint && (
+              <motion.span
+                key="cursor"
+                aria-hidden
+                className="pointer-events-none absolute top-0 left-0 z-50"
+                style={{ x: cursorX, y: cursorY }}
+                initial={{ opacity: 0, scale: 0.5 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.5 }}
+                transition={spring.snappy}
+              >
+                <span className="mt-4 ml-4 block rounded-full bg-ink/85 px-3 py-1.5 text-xs font-bold whitespace-nowrap text-white shadow-[0_8px_20px_rgba(42,36,51,0.3)] backdrop-blur">
+                  {HINTS[shownHint]}
+                </span>
+              </motion.span>
+            )}
+          </AnimatePresence>
+        </div>
+      </div>
+
+      {spots.map((list, i) => (
+        <OccasionChip
+          key={i}
+          className={CHIP_SPOTS[i]!.className}
+          list={list}
+          offset={i * 1.3}
+          running={inView && !calm}
+          onPick={(o) => {
+            if (themes.some((t) => t.slug === o.theme)) onPickTheme(o.theme)
+          }}
+        />
+      ))}
 
       {/* En la mezcla: de qué Ribbly es lo que se ve, y un toque para armar esa
           (en una columna, sobre el difuminado del celular; Hero.tsx da --peek). */}
@@ -935,151 +836,44 @@ function useRotation(count: number, running: boolean, offset: number, start = 0)
   return count ? index % count : 0
 }
 
-const chipLook =
-  'block rounded-full bg-white text-ink shadow-[0_12px_30px_rgba(42,36,51,0.15)] whitespace-nowrap'
-
-/**
- * Una etiqueta que flota al lado del celular: se corre con el mouse (cada una
- * a su profundidad), sube y baja sola, y lo que dice cambia con un fundido.
- */
-function FloatingChip({
-  className,
-  depth,
-  float,
-  delay,
-  mouse,
-  swap,
-  children,
-}: {
-  className: string
-  depth: number
-  float: number
-  delay: number
-  mouse: { x: MotionValue<number>; y: MotionValue<number> }
-  /** Cambia cuando cambia lo que dice (para el fundido). */
-  swap: string
-  children: ReactNode
-}) {
-  const calm = useCalm()
-  const x = useTransform(mouse.x, (v) => v * depth)
-  const y = useTransform(mouse.y, (v) => v * depth * 0.6)
-  return (
-    <motion.div
-      className={cn('absolute z-10 hidden', className)}
-      style={{ x, y }}
-      initial={{ opacity: 0, scale: 0.6 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ ...spring.bouncy, delay }}
-    >
-      <motion.div
-        animate={
-          calm
-            ? undefined
-            : { transform: ['translateY(0px)', 'translateY(-8px)', 'translateY(0px)'] }
-        }
-        transition={{ duration: float, repeat: Infinity, ease: 'easeInOut' }}
-      >
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={swap}
-            initial={
-              calm ? { opacity: 0 } : { opacity: 0, y: 10, scale: 0.92, filter: 'blur(3px)' }
-            }
-            animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
-            exit={calm ? { opacity: 0 } : { opacity: 0, y: -10, scale: 0.92, filter: 'blur(3px)' }}
-            transition={{ duration: 0.35, ease: ease.out }}
-          >
-            {children}
-          </motion.div>
-        </AnimatePresence>
-      </motion.div>
-    </motion.div>
-  )
-}
-
 /** Un momento para regalarla ("Para su cumple"): tocarlo elige esa temática en el armador. */
 function OccasionChip({
+  className,
   list,
   offset,
   running,
   onPick,
-  ...spot
-}: (typeof CHIP_SPOTS)[number] & {
+}: {
+  className: string
   list: Occasion[]
   /** Segundos de más antes del primer cambio (así no cambian todas juntas). */
   offset: number
   running: boolean
-  mouse: { x: MotionValue<number>; y: MotionValue<number> }
   onPick(occasion: Occasion): void
 }) {
   const occasion = list[useRotation(list.length, running, offset)]
   if (!occasion) return null
   return (
-    <FloatingChip {...spot} swap={occasion.id}>
-      <motion.button
-        type="button"
-        onClick={() => onPick(occasion)}
-        // En el teléfono, chiquitas y en dos renglones: no entran más anchas al costado del celular.
-        className={cn(
-          chipLook,
-          'flex cursor-pointer items-center gap-1 px-2 py-1.5 text-left text-[11px] leading-tight font-semibold whitespace-normal transition-colors hover:bg-brand-soft sm:gap-1.5 sm:px-3.5 sm:py-2 sm:text-sm sm:whitespace-nowrap lg:px-3 lg:py-1.5 lg:text-xs xl:px-3.5 xl:py-2 xl:text-sm',
-        )}
-        whileHover={{ scale: 1.08, rotate: -3 }}
-        whileTap={{ scale: 0.92 }}
-        transition={spring.snappy}
-      >
-        <Emoji value={occasion.emoji} size="1.35em" className="shrink-0" />
-        {/* w-max: anclada a un costado, sin ancho propio se partiría palabra por palabra. */}
-        <span className="w-max max-w-[4rem] text-balance sm:max-w-none">
-          {occasion.moment ?? occasion.label}
-        </span>
-      </motion.button>
-    </FloatingChip>
-  )
-}
-
-/** Una compra de verdad ("Martina regaló una Ribbly · para su mamá"), una por vez. */
-function PurchaseChip({
-  events,
-  themes,
-  running,
-  ...spot
-}: (typeof CHIP_SPOTS)[number] & {
-  events: PurchaseEvent[]
-  themes: HomeTheme[]
-  running: boolean
-  mouse: { x: MotionValue<number>; y: MotionValue<number> }
-}) {
-  const event = events[useRotation(events.length, running, 0.6)]
-  if (!event) return null
-  const theme = themes.find((t) => t.slug === event.theme)
-  const detail =
-    event.detail ?? themeDetail[event.theme] ?? (theme ? `temática ${theme.name}` : 'de regalo')
-  return (
-    // Es la más ancha: pisa un poco más el celular y en las tablets chicas no va.
-    <FloatingChip
-      {...spot}
-      className={cn(spot.className, 'left-[calc(100%-34px)] sm:left-[calc(100%-34px)]')}
-      swap={event.id}
-    >
-      <div className={cn(chipLook, 'flex items-center gap-2 py-1.5 pr-3.5 pl-1.5 text-left')}>
-        <span
-          aria-hidden
-          className="grid size-8 shrink-0 place-items-center rounded-full font-fun text-sm font-semibold text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.25)]"
-          style={{ background: avatarGradient(theme?.color ?? '#F44E63') }}
+    <div className={cn('absolute z-10 hidden', className)}>
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.button
+          key={occasion.id}
+          type="button"
+          onClick={() => onPick(occasion)}
+          // En el teléfono, chiquitas y en dos renglones: no entran más anchas al costado del celular.
+          className="flex cursor-pointer items-center gap-1 rounded-full bg-white px-2 py-1.5 text-left text-[11px] leading-tight font-semibold text-ink shadow-[0_8px_22px_rgba(42,36,51,0.14)] transition-colors hover:bg-brand-soft sm:gap-1.5 sm:px-3.5 sm:py-2 sm:text-sm sm:whitespace-nowrap lg:px-3 lg:py-1.5 lg:text-xs xl:px-3.5 xl:py-2 xl:text-sm"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.3 }}
         >
-          {event.name.charAt(0)}
-        </span>
-        <span className="leading-tight">
-          <span className="block text-xs text-ink">
-            <b className="font-bold">{event.name}</b> regaló una Ribbly
+          <Emoji value={occasion.emoji} size="1.35em" className="shrink-0" />
+          {/* w-max: anclada a un costado, sin ancho propio se partiría palabra por palabra. */}
+          <span className="w-max max-w-[4rem] text-balance sm:max-w-none">
+            {occasion.moment ?? occasion.label}
           </span>
-          <span className="block max-w-[10rem] truncate text-[11px] font-medium text-ink/55">
-            {detail}
-            {isFresh(event.minutesAgo) ? ' · recién' : ` · ${timeAgo(event.minutesAgo)}`}
-          </span>
-        </span>
-      </div>
-    </FloatingChip>
+        </motion.button>
+      </AnimatePresence>
+    </div>
   )
 }

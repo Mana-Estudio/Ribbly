@@ -54,3 +54,30 @@ export function editorCookieOptions() {
     maxAge: MAX_AGE_SECONDS,
   }
 }
+
+/**
+ * "Este navegador armó esta Ribbly". Viaja a /g (la del editor no) y no da
+ * ningún permiso: solo sirve para no contar como apertura del regalo que
+ * quien lo armó pruebe el link.
+ */
+export const MAKER_COOKIE = 'bx_maker'
+
+interface MakerMark extends SignedPayload {
+  purpose: 'maker'
+  boxieId: string
+}
+
+export function issueMakerMark(boxieId: string): string {
+  return sign<MakerMark>(
+    { purpose: 'maker', boxieId, exp: expiresIn(MAX_AGE_SECONDS) },
+    env().SESSION_SECRET,
+  )
+}
+
+export function isMaker(value: string | undefined | null, boxieId: string): boolean {
+  return verify<MakerMark>(value, 'maker', env().SESSION_SECRET)?.boxieId === boxieId
+}
+
+export function makerCookieOptions() {
+  return { ...editorCookieOptions(), path: '/g' }
+}

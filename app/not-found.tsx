@@ -18,7 +18,7 @@ export default async function NotFound() {
   // llevar el nonce de la CSP y sus scripts quedarían bloqueados.
   await connection()
   return (
-    <main className="flex-1 bg-[linear-gradient(180deg,#fff0f3_0%,#ffffff_55%)]">
+    <main className="flex-1 bg-paper/40">
       <header className="absolute inset-x-0 top-0 z-10">
         <div className="mx-auto flex h-[90px] w-[90%] max-w-6xl items-center">
           <Link href="/" aria-label="Ribbly, inicio">

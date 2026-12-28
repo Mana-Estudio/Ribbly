@@ -190,7 +190,7 @@ export function QuoteBuilder({
         <Step
           n={1}
           title="Elegí la temática"
-          hint="Cambia el diseño; lo que trae cada plan es igual en todas."
+          hint={tiered ? 'El precio de cada plan es el mismo en todas.' : 'Todas salen lo mismo.'}
         >
           <div
             role="radiogroup"
@@ -246,11 +246,11 @@ export function QuoteBuilder({
 
         <Step
           n={2}
-          title="¿Qué querés que tenga?"
+          title={tiered ? '¿Qué querés que tenga?' : 'Qué trae'}
           hint={
             tiered
-              ? 'Tocá lo que quieras sumar: el plan y el precio se acomodan solos.'
-              : 'Todo esto viene incluido.'
+              ? 'Tocá lo que quieras sumar y te mostramos el plan y el precio.'
+              : 'Viene todo incluido.'
           }
           action={
             tiered && (
@@ -262,14 +262,7 @@ export function QuoteBuilder({
                     onClick={() => applyPlan(i)}
                     className="rounded-full bg-canvas px-3 py-1.5 text-xs font-bold text-ink/70 transition-colors hover:bg-ink hover:text-white"
                   >
-                    {i === 0 ? 'Lo esencial' : i === plans.length - 1 ? 'Todo' : p.name}
-                    {i === recommendedIndex && (
-                      <Icon
-                        name="estrella"
-                        size="1.2em"
-                        style={{ verticalAlign: '-0.25em', marginLeft: '0.25em' }}
-                      />
-                    )}
+                    {p.name}
                   </button>
                 ))}
               </div>
@@ -282,7 +275,7 @@ export function QuoteBuilder({
               if (list.length === 0) return null
               return (
                 <div key={g.id}>
-                  <p className="mb-2 flex items-center gap-2 text-xs font-extrabold tracking-wider text-ink/45 uppercase">
+                  <p className="mb-2 flex items-center gap-2 text-sm font-bold text-ink/70">
                     <Emoji value={g.emoji} size={18} /> {g.label}
                   </p>
                   <div className="grid gap-2 sm:grid-cols-2">
@@ -433,9 +426,7 @@ export function QuoteBuilder({
               )}
             </span>
             <div className="min-w-0">
-              <p className="text-[0.65rem] font-extrabold tracking-[0.16em] text-white/70 uppercase">
-                Tu Ribbly
-              </p>
+              <p className="text-sm text-white/80">Tu Ribbly</p>
               <p className="truncate font-display text-lg font-bold">
                 <Swap id={theme.slug}>
                   {theme.name}{' '}
@@ -448,9 +439,7 @@ export function QuoteBuilder({
           <div className="p-5 sm:p-6">
             {tiered && (
               <>
-                <p className="text-xs font-extrabold tracking-wider text-ink/45 uppercase">
-                  Entra en el plan
-                </p>
+                <p className="text-sm font-semibold text-ink/60">Plan</p>
                 <div
                   role="radiogroup"
                   aria-label="Plan"
@@ -484,7 +473,7 @@ export function QuoteBuilder({
                           {i === recommendedIndex && (
                             <Icon
                               name="estrella"
-                              label="(el más elegido)"
+                              label="(recomendado)"
                               size="1.15em"
                               style={{ verticalAlign: '-0.2em', marginLeft: '0.25em' }}
                             />
@@ -507,7 +496,7 @@ export function QuoteBuilder({
 
             <div className="mt-5 flex items-end justify-between gap-3">
               <div>
-                <p className="text-xs font-extrabold tracking-wider text-ink/45 uppercase">
+                <p className="text-sm font-semibold text-ink/60">
                   {quote ? 'Total con cupón' : 'Total'}
                 </p>
                 <AnimatedPrice
@@ -539,9 +528,7 @@ export function QuoteBuilder({
                 )}
               </div>
             </div>
-            <p className="mt-1 text-xs text-ink/50">
-              Pago único con Mercado Pago · sin suscripción
-            </p>
+            <p className="mt-1 text-xs text-ink/50">Pago único con Mercado Pago</p>
 
             <ul className="mt-5 grid grid-cols-2 gap-2 text-sm text-ink/75">
               <Fact icon={<Layers className="size-4" />}>
@@ -566,7 +553,7 @@ export function QuoteBuilder({
               <button
                 type="button"
                 onClick={() => applyPlan(step.index)}
-                className="group mt-5 w-full rounded-2xl border-2 border-dashed border-brand/30 bg-brand-soft/60 p-3.5 text-left transition-colors hover:border-brand/60"
+                className="group mt-5 w-full rounded-2xl bg-brand-soft/60 p-3.5 text-left ring-1 ring-brand/20 transition-colors hover:border-brand/60"
               >
                 <p className="text-sm text-ink/70">
                   Por{' '}
@@ -576,7 +563,7 @@ export function QuoteBuilder({
                   , {step.plan.name} suma{' '}
                   {step.adds.length > 0 ? (
                     <>
-                      {step.adds.length} {step.adds.length === 1 ? 'módulo' : 'módulos'}{' '}
+                      {step.adds.length} {step.adds.length === 1 ? 'pantalla' : 'pantallas'}{' '}
                       {step.adds
                         .map((k) => theme.modules.find((m) => m.kind === k)?.emoji)
                         .filter(Boolean)
@@ -591,9 +578,9 @@ export function QuoteBuilder({
                         ))}
                     </>
                   ) : (
-                    'más fotos y días online'
+                    `hasta ${step.plan.maxPhotos} fotos`
                   )}
-                  {step.plan.days > plan.days && ` y ${step.plan.days} días online`}.
+                  {step.plan.days > plan.days && ` y queda ${step.plan.days} días online`}.
                 </p>
                 <p className="mt-1 text-sm font-bold text-brand group-hover:underline">
                   Pasar a {step.plan.name} →
@@ -622,7 +609,7 @@ export function QuoteBuilder({
                   role="status"
                   className="rounded-2xl bg-amber-50 px-4 py-3 text-center text-sm text-amber-900 ring-1 ring-amber-200"
                 >
-                  Pausamos las ventas por un rato. Mientras tanto, probá el editor gratis.
+                  Las ventas están pausadas por un rato. Mientras tanto podés probar el editor.
                 </p>
               ) : (
                 <ButtonLink href={checkoutHref} size="lg" block>
@@ -815,8 +802,7 @@ function Reasons({
       <Swap id={`${plan.slug}-${parts.map((p) => p.text).join()}`} className="block">
         {parts.length === 0 ? (
           <>
-            Con <strong className="text-ink">{plan.name}</strong> ya tenés lo esencial para
-            emocionar.
+            Con <strong className="text-ink">{plan.name}</strong> alcanza para lo que elegiste.
           </>
         ) : (
           <>

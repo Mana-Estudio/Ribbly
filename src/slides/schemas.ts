@@ -26,7 +26,7 @@ const introLogo = {
   themeSchema: z.object({
     logo: field.image('Logo', { help: 'Vacío = logo de Ribbly' }),
     tagline: field.text('Frase', { default: 'Una experiencia digital para vos.' }),
-    hint: field.text('Indicación para deslizar', { default: 'Desliza para comenzar ➷' }),
+    hint: field.text('Indicación para deslizar', { default: 'Deslizá para empezar ➷' }),
   }),
   buyerSchema: null,
   frame: { background: 'intro' },
@@ -150,18 +150,18 @@ const storyEditorial = {
   category: 'story',
   themeSchema: z.object({
     title: field.richText('Título', {
-      default: rich('¿Quién', br, accent('eres tú'), br, 'para mí?'),
+      default: rich('¿Quién', br, accent('sos vos'), br, 'para mí?'),
     }),
     body1: field.richText('Primer párrafo', {
       default: rich(
-        'Cuando pienso en vos, no solo pienso en la persona que amo, sino en todo lo que significas en mi vida. ',
-        highlight('Eres mi lugar seguro'),
+        'Cuando pienso en vos, no solo pienso en la persona que amo, sino en todo lo que significás en mi vida. ',
+        highlight('Sos mi lugar seguro'),
         ', mi confidente y la razón por la que los días grises tienen color.',
       ),
     }),
     body2: field.richText('Segundo párrafo', {
       default: rich(
-        'Eres inspiración, calma en medio del caos y ese abrazo que me reinicia. A tu lado descubrí que los momentos sencillos son los más valiosos.',
+        'Sos inspiración, calma en medio del caos y ese abrazo que me reinicia. A tu lado descubrí que los momentos sencillos son los más valiosos.',
       ),
     }),
     photoFromSlide: field.text('Usar la foto de la slide', {
@@ -179,7 +179,7 @@ const storyEditorial = {
   summary: {
     icon: 'camera',
     title: 'Editorial',
-    text: 'Tu foto con estilo de revista. ¡Muy aesthetic!',
+    text: 'Tu foto con estilo de revista.',
   },
 } satisfies SlideDefinition
 
@@ -895,7 +895,7 @@ const outroSummary = {
     'Línea de tiempo con todo lo que tuvo el regalo. Se arma sola con las slides de la temática.',
   category: 'outro',
   themeSchema: z.object({
-    wait: field.text('Primera línea', { default: 'Espera...' }),
+    wait: field.text('Primera línea', { default: 'Esperá…' }),
     badge1: field.text('Sticker 1', { default: '¡QUÉ VIAJE!' }),
     badge2: field.text('Sticker 2', { default: 'TODO LO QUE VIMOS' }),
     intro: field.text('Texto', { default: 'Repasemos juntos todo lo que incluía tu regalo...' }),

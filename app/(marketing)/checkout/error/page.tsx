@@ -61,7 +61,7 @@ export default async function ErrorPage({ searchParams }: PageProps<'/checkout/e
   const result = resultOf((await searchParams).razon)
 
   return (
-    <div className="flex justify-center bg-[linear-gradient(180deg,#fff0f3_0%,#ffffff_45%)] px-5 pt-[130px] pb-24">
+    <div className="flex justify-center bg-paper/40 px-5 pt-[130px] pb-24">
       <MessageCard emoji={result.emoji} title={result.title}>
         <p className="leading-relaxed text-ink/70">{result.text}</p>
         <ResultActions primary={result.primary} support={{ topic: 'pago', ...result.support }} />

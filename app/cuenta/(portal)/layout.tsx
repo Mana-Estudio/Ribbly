@@ -17,10 +17,7 @@ export default async function CustomerPortalLayout({ children }: { children: Rea
                 <Gift className="size-5" />
               </div>
               <span className="font-display text-lg font-bold tracking-tight text-ink">
-                Ribbly{' '}
-                <span className="text-xs font-semibold tracking-wider text-brand uppercase">
-                  Cliente
-                </span>
+                Mi cuenta
               </span>
             </Link>
 
@@ -29,13 +26,13 @@ export default async function CustomerPortalLayout({ children }: { children: Rea
                 href="/cuenta"
                 className="flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-semibold text-ink transition-colors hover:bg-neutral-100"
               >
-                <Gift className="size-4 text-brand" /> Mis Regalos
+                <Gift className="size-4 text-brand" /> Mis regalos
               </Link>
               <Link
                 href="/cuenta/pedidos"
                 className="flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-semibold text-neutral-600 transition-colors hover:bg-neutral-100"
               >
-                <PackageCheck className="size-4 text-neutral-500" /> Mis Compras
+                <PackageCheck className="size-4 text-neutral-500" /> Mis compras
               </Link>
               <Link
                 href="/soporte"
@@ -78,6 +75,26 @@ export default async function CustomerPortalLayout({ children }: { children: Rea
           </div>
         </div>
       </header>
+
+      {/* En el celular la barra de arriba no tiene lugar para las secciones. */}
+      <nav
+        aria-label="Mi cuenta"
+        className="flex justify-around border-b border-line/80 bg-white px-2 py-1.5 sm:hidden"
+      >
+        {[
+          { href: '/cuenta' as const, label: 'Mis regalos' },
+          { href: '/cuenta/pedidos' as const, label: 'Mis compras' },
+          { href: '/soporte' as const, label: 'Ayuda' },
+        ].map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            className="flex h-11 items-center rounded-xl px-3 text-sm font-semibold text-ink"
+          >
+            {item.label}
+          </Link>
+        ))}
+      </nav>
 
       {/* Contenido principal */}
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10">{children}</main>

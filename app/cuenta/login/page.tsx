@@ -5,12 +5,12 @@ import { CustomerLoginScreen } from './CustomerLoginScreen'
 import { safeNextPath } from './safe-next'
 
 export const metadata: Metadata = {
-  title: 'Iniciar Sesión · Mi Cuenta Ribbly',
-  description: 'Ingresá a tu cuenta de Ribbly para ver tus regalos comprados y métricas.',
+  title: 'Entrar a mi cuenta',
+  robots: { index: false, follow: false },
 }
 
 export default async function CustomerLoginPage(props: {
-  searchParams: Promise<{ next?: string }>
+  searchParams: Promise<{ next?: string; error?: string }>
 }) {
   const session = await getCustomerSession()
   const searchParams = await props.searchParams
@@ -21,5 +21,16 @@ export default async function CustomerLoginPage(props: {
     redirect(safeNextPath(next) as Route)
   }
 
-  return <CustomerLoginScreen nextUrl={next} />
+  return (
+    <CustomerLoginScreen
+      nextUrl={next}
+      // El link del mail venció o se abrió en otro navegador (/auth/callback). Antes se volvía
+      // a esta pantalla sin decir por qué.
+      initialError={
+        searchParams.error
+          ? 'Ese link ya no sirve o se abrió en otro navegador. Pedí uno nuevo.'
+          : null
+      }
+    />
+  )
 }

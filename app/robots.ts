@@ -3,7 +3,7 @@ import { siteUrl } from '@/content/site'
 
 /**
  * Qué pueden indexar los buscadores. Lo privado (panel, editor, regalos,
- * conversaciones de soporte, checkout y la API) queda afuera; igual cada una
+ * conversaciones de soporte, la cuenta, checkout y la API) queda afuera; igual cada una
  * de esas rutas manda `noindex` por su cuenta: esto solo ahorra el rastreo.
  */
 export default function robots(): MetadataRoute.Robots {
@@ -12,7 +12,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: '/',
-        disallow: ['/admin', '/editor', '/g/', '/api/', '/checkout', '/soporte'],
+        disallow: ['/admin', '/editor', '/g/', '/api/', '/checkout', '/soporte', '/cuenta'],
       },
     ],
     sitemap: `${siteUrl()}/sitemap.xml`,

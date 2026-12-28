@@ -70,8 +70,8 @@ export function PlanComparison({
                     {formatPrice(plan.priceCents)}
                   </span>
                   {plan.highlighted && (
-                    <span className="mt-1 hidden rounded-full bg-brand px-2 py-0.5 text-[10px] font-bold tracking-wide text-white uppercase sm:inline-block">
-                      Más elegido
+                    <span className="mt-1 hidden rounded-full bg-brand px-2 py-0.5 text-[10px] font-bold text-white sm:inline-block">
+                      Recomendado
                     </span>
                   )}
                 </th>

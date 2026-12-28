@@ -1,7 +1,7 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { ArrowLeft, Sparkles } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import Link from 'next/link'
 import { useState } from 'react'
 import { getBrowserSupabase } from '@/client/supabase'
@@ -14,12 +14,26 @@ import { GoogleSignInButton } from './GoogleSignInButton'
 /** Con el ID de cliente de Google, botón oficial (Google muestra ribbly.com.ar). Sin él, el login de siempre. */
 const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID
 
-export function CustomerLoginScreen({ nextUrl = '/cuenta' }: { nextUrl?: string }) {
+/** El motivo, en castellano (Supabase contesta en inglés). */
+function loginError(err: unknown): string {
+  const status = (err as { status?: number } | null)?.status
+  return status === 429
+    ? 'Pediste varios links seguidos. Esperá un minuto y probá de nuevo.'
+    : 'No pudimos mandarte el link. Fijate que el mail esté bien escrito y probá de nuevo.'
+}
+
+export function CustomerLoginScreen({
+  nextUrl = '/cuenta',
+  initialError = null,
+}: {
+  nextUrl?: string
+  initialError?: string | null
+}) {
   const [loadingGoogle, setLoadingGoogle] = useState(false)
   const [loadingEmail, setLoadingEmail] = useState(false)
   const [email, setEmail] = useState('')
   const [magicSent, setMagicSent] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(initialError)
 
   const handleGoogleLogin = async () => {
     try {
@@ -40,9 +54,8 @@ export function CustomerLoginScreen({ nextUrl = '/cuenta' }: { nextUrl?: string 
       })
 
       if (authError) throw authError
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : (err as { message?: string })?.message
-      setError(message || 'No se pudo conectar con Google. Probá de nuevo.')
+    } catch {
+      setError('No se pudo conectar con Google. Probá de nuevo o usá tu mail.')
       setLoadingGoogle(false)
     }
   }
@@ -67,8 +80,7 @@ export function CustomerLoginScreen({ nextUrl = '/cuenta' }: { nextUrl?: string 
       if (authError) throw authError
       setMagicSent(true)
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : (err as { message?: string })?.message
-      setError(message || 'Error al enviar el link. Revisá tu email.')
+      setError(loginError(err))
     } finally {
       setLoadingEmail(false)
     }
@@ -76,10 +88,6 @@ export function CustomerLoginScreen({ nextUrl = '/cuenta' }: { nextUrl?: string 
 
   return (
     <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#FAF8F5] px-4 py-12 sm:px-6">
-      {/* Círculos decorativos de fondo */}
-      <div className="pointer-events-none absolute -top-40 -left-40 size-96 rounded-full bg-brand/10 blur-3xl" />
-      <div className="pointer-events-none absolute -right-40 -bottom-40 size-96 rounded-full bg-amber-400/10 blur-3xl" />
-
       {/* Volver al inicio */}
       <div className="absolute top-6 left-6">
         <Link
@@ -98,20 +106,18 @@ export function CustomerLoginScreen({ nextUrl = '/cuenta' }: { nextUrl?: string 
       >
         {/* Logo e Icono */}
         <div className="text-center">
-          <div className="mx-auto grid size-16 place-items-center rounded-2xl bg-brand-soft shadow-lg shadow-brand/20">
-            <Icon name="regalo" size={44} />
-          </div>
-          <h1 className="mt-5 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-            Mi Cuenta Ribbly
+          <h1 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+            Mi cuenta
           </h1>
           <p className="mt-2 text-sm text-neutral-600">
-            Ingresá para ver tus regalos comprados, editarlos y saber cuándo los abrieron.
+            Para ver tus regalos, editarlos y saber si ya los abrieron.
           </p>
         </div>
 
         {error && (
           <motion.div
-            className="mt-6 rounded-2xl bg-rose-50 p-4 text-xs font-medium text-rose-700"
+            role="alert"
+            className="mt-6 rounded-2xl bg-rose-50 p-4 text-sm font-medium text-rose-700"
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
           >
@@ -171,7 +177,7 @@ export function CustomerLoginScreen({ nextUrl = '/cuenta' }: { nextUrl?: string 
           <div className="relative my-6 flex items-center justify-center">
             <div className="absolute inset-x-0 top-1/2 border-t border-line" aria-hidden />
             <span className="relative bg-white px-3 text-xs font-semibold whitespace-nowrap text-neutral-400">
-              o con tu email
+              o con tu mail
             </span>
           </div>
 
@@ -179,15 +185,14 @@ export function CustomerLoginScreen({ nextUrl = '/cuenta' }: { nextUrl?: string 
           {magicSent ? (
             <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-center text-emerald-900">
               <Icon name="carta-de-amor" size={44} className="mx-auto block" />
-              <h3 className="mt-2 text-sm font-bold">¡Revisá tu correo!</h3>
+              <h3 className="mt-2 text-sm font-bold">Revisá tu mail</h3>
               <p className="mt-1 text-xs text-emerald-700">
-                Te enviamos un link de acceso seguro a <b>{email}</b>. Tocá el link para ingresar
-                directamente.
+                Te mandamos un link a <b>{email}</b>. Abrilo en este mismo navegador para entrar.
               </p>
             </div>
           ) : (
             <form onSubmit={handleEmailMagicLink} className="space-y-3">
-              <Field label="Correo electrónico de tu compra" htmlFor="email">
+              <Field label="El mail de tu compra" htmlFor="email">
                 <Input
                   id="email"
                   type="email"
@@ -199,16 +204,10 @@ export function CustomerLoginScreen({ nextUrl = '/cuenta' }: { nextUrl?: string 
                 />
               </Field>
               <Button type="submit" block disabled={loadingGoogle || loadingEmail || !email}>
-                {loadingEmail ? <Spinner className="size-4" /> : 'Recibir link de acceso'}
+                {loadingEmail ? <Spinner className="size-4" /> : 'Mandarme el link'}
               </Button>
             </form>
           )}
-        </div>
-
-        {/* Nota de pie */}
-        <div className="mt-8 flex items-center justify-center gap-1.5 text-center text-xs text-neutral-400">
-          <Sparkles className="size-3.5 text-brand" />
-          <span>Acceso seguro para compradores de Ribbly</span>
         </div>
       </motion.div>
     </div>

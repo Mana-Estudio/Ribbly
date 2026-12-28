@@ -1,34 +1,18 @@
 'use client'
 
-import { AnimatePresence, animate, motion, useInView, useMotionValue } from 'framer-motion'
-import { Gift, Play } from 'lucide-react'
+import { AnimatePresence, motion } from 'framer-motion'
+import { Play } from 'lucide-react'
 import type { Route } from 'next'
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { experiences, type ExperienceId } from '@/content/home'
 import { ButtonLink } from '@/ui/Button'
 import { cn } from '@/ui/cn'
 import { Emoji } from '@/ui/Icon'
-import { Collapse, Float, Swap, ease, spring, useCalm } from '@/ui/motion'
-import {
-  CouponsDemo,
-  DedicationDemo,
-  JackpotDemo,
-  PhotosDemo,
-  SongDemo,
-  TriviaDemo,
-  type DemoProps,
-} from './demos'
-import { Magnetic, Mark, PhoneFrame, SectionHeading } from './primitives'
+import { Collapse, Swap, ease, spring } from '@/ui/motion'
+import { CouponsDemo, DedicationDemo, JackpotDemo, PhotosDemo, SongDemo, TriviaDemo } from './demos'
+import { PhoneFrame, SectionHeading } from './primitives'
 
-/** Segundos que se queda cada pestaña mientras nadie toca nada. */
-const STEP_SECONDS = 7
-
-/**
- * "Qué trae una Ribbly": pestañas con demos jugables dentro de un celular.
- * Pasan solas como historias (con su barrita de progreso) hasta que la
- * persona toca una pestaña o juega con una demo; con el mouse encima del
- * celular se frenan, y fuera de pantalla no corren.
- */
+/** "Qué trae una Ribbly": pestañas con demos jugables dentro de un celular. */
 export function InsideRibbly({
   photos,
   exampleHref,
@@ -42,31 +26,11 @@ export function InsideRibbly({
   /** Las sorpresas que no vienen en el plan más simple: desde qué plan están. */
   fromPlan?: Partial<Record<ExperienceId, string>>
 }) {
-  const section = useRef<HTMLElement>(null)
   const tabList = useRef<HTMLDivElement>(null)
   const tabs = useRef<(HTMLButtonElement | null)[]>([])
-  const inView = useInView(section, { amount: 0.35 })
-  const calm = useCalm()
   const [active, setActive] = useState(0)
-  const [auto, setAuto] = useState(true)
-  const [paused, setPaused] = useState(false)
-  const progress = useMotionValue(0)
   const count = experiences.length
   const current = experiences[active]!
-
-  // Avanza solo: la barrita se llena y pasa a la siguiente.
-  useEffect(() => {
-    if (!auto || !inView || paused || calm) return
-    const controls = animate(progress, 1, {
-      duration: STEP_SECONDS * (1 - progress.get()),
-      ease: 'linear',
-      onComplete: () => {
-        progress.set(0)
-        setActive((a) => (a + 1) % count)
-      },
-    })
-    return () => controls.stop()
-  }, [auto, inView, paused, calm, active, count, progress])
 
   // En el celular las pestañas son una fila que se desliza: la activa queda a la vista.
   useEffect(() => {
@@ -78,12 +42,6 @@ export function InsideRibbly({
       behavior: 'smooth',
     })
   }, [active])
-
-  const select = (i: number) => {
-    setAuto(false)
-    progress.set(0)
-    setActive(i)
-  }
 
   const onKeyDown = (e: KeyboardEvent) => {
     const moves: Record<string, number> = {
@@ -98,43 +56,21 @@ export function InsideRibbly({
     else if (e.key === 'End') next = count - 1
     if (next === null) return
     e.preventDefault()
-    select(next)
+    setActive(next)
     tabs.current[next]?.focus()
   }
 
-  const stopAuto = () => setAuto(false)
-
   return (
     <section
-      ref={section}
       id="que-trae"
       aria-labelledby="que-trae-title"
-      className="relative -mt-10 scroll-mt-16 overflow-hidden rounded-b-[40px] bg-night pt-28 pb-20 text-white sm:pb-24"
+      className="scroll-mt-16 overflow-hidden bg-night py-16 text-white sm:py-20"
     >
-      <Float
-        aria-hidden
-        className="pointer-events-none absolute -top-10 -left-24 size-96 rounded-full bg-brand/25 blur-3xl"
-        distance={30}
-        duration={12}
-      />
-      <Float
-        aria-hidden
-        className="pointer-events-none absolute -right-24 bottom-0 size-[28rem] rounded-full bg-lilac/20 blur-3xl"
-        distance={24}
-        duration={14}
-        delay={1}
-      />
-
       <div className="relative mx-auto max-w-6xl px-5 sm:px-8">
         <SectionHeading
           dark
-          eyebrow="Adentro de cada Ribbly"
-          title={
-            <span id="que-trae-title">
-              Mucho más que una <Mark>tarjeta</Mark> digital
-            </span>
-          }
-          text={`Hasta ${maxScreens} pantallas para emocionar. Tocá cada sorpresa y probala acá mismo, tal como la va a vivir quien la reciba.`}
+          title={<span id="que-trae-title">Qué trae adentro</span>}
+          text={`Una Ribbly tiene hasta ${maxScreens} pantallas. Probá algunas acá mismo.`}
         />
 
         <div className="grid items-center gap-x-16 gap-y-8 [grid-template-areas:'tabs'_'phone'_'info'] lg:grid-cols-[minmax(0,1fr)_auto] lg:[grid-template-areas:'tabs_phone'_'info_phone']">
@@ -160,7 +96,7 @@ export function InsideRibbly({
                   aria-selected={selected}
                   aria-controls="panel-que-trae"
                   tabIndex={selected ? 0 : -1}
-                  onClick={() => select(i)}
+                  onClick={() => setActive(i)}
                   className={cn(
                     'group relative shrink-0 rounded-full px-4 py-2.5 text-left transition-colors duration-200 lg:w-full lg:rounded-2xl lg:px-4 lg:py-3',
                     selected ? 'text-white' : 'text-white/60 hover:text-white',
@@ -175,14 +111,12 @@ export function InsideRibbly({
                     />
                   )}
                   <span className="relative flex items-center gap-2.5 lg:gap-3.5">
-                    <motion.span
+                    <span
                       aria-hidden
-                      className="grid size-7 place-items-center rounded-lg text-lg transition-colors lg:size-11 lg:rounded-xl lg:bg-white/5 lg:text-2xl lg:group-hover:bg-white/10"
-                      animate={selected ? { rotate: [0, -14, 10, 0], scale: [1, 1.18, 1] } : {}}
-                      transition={{ duration: 0.5 }}
+                      className="grid size-7 place-items-center text-lg lg:size-11 lg:text-2xl"
                     >
                       <Emoji value={exp.emoji} size="1.3em" />
-                    </motion.span>
+                    </span>
                     <span className="font-display text-base font-bold whitespace-nowrap lg:text-xl">
                       {exp.label}
                     </span>
@@ -198,78 +132,29 @@ export function InsideRibbly({
                       </p>
                     </Collapse>
                   </div>
-                  {selected && auto && !calm && (
-                    <motion.span
-                      aria-hidden
-                      className="absolute inset-x-4 bottom-1 h-0.5 origin-left rounded-full bg-brand lg:bottom-1.5"
-                      style={{ scaleX: progress }}
-                    />
-                  )}
                 </button>
               )
             })}
           </div>
 
-          <div
-            className="relative mx-auto [grid-area:phone]"
-            onPointerEnter={() => setPaused(true)}
-            onPointerLeave={() => setPaused(false)}
-          >
-            <div
-              aria-hidden
-              className="absolute -inset-10 rounded-full bg-[radial-gradient(circle,rgba(244,78,99,0.35),transparent_65%)] blur-2xl"
-            />
-            <AnimatePresence mode="popLayout" initial={false}>
-              <motion.span
-                key={current.id}
-                aria-hidden
-                className="absolute -top-5 -right-7 z-50 grid size-16 place-items-center rounded-2xl bg-white shadow-[0_18px_40px_rgba(0,0,0,0.35)]"
-                initial={{ opacity: 0, scale: 0.3, rotate: -35 }}
-                animate={{ opacity: 1, scale: 1, rotate: 8 }}
-                exit={{ opacity: 0, scale: 0.3, rotate: 35 }}
-                transition={spring.bouncy}
-              >
-                <Emoji value={current.emoji} size={42} />
-              </motion.span>
-            </AnimatePresence>
-
+          <div className="mx-auto [grid-area:phone]">
             <PhoneFrame className="w-[258px] sm:w-[284px]">
-              <div className="absolute inset-x-4 top-8 z-40 flex gap-1" aria-hidden>
-                {experiences.map((exp, i) => (
-                  <span
-                    key={exp.id}
-                    className="h-[3px] flex-1 overflow-hidden rounded-full bg-black/15"
-                  >
-                    <motion.span
-                      className="block h-full origin-left rounded-full bg-white"
-                      style={i === active && auto && !calm ? { scaleX: progress } : undefined}
-                      initial={false}
-                      animate={
-                        i === active && auto && !calm ? undefined : { scaleX: i <= active ? 1 : 0 }
-                      }
-                      transition={spring.soft}
-                    />
-                  </span>
-                ))}
-              </div>
-
               <div
                 id="panel-que-trae"
                 role="tabpanel"
                 aria-labelledby={`tab-${current.id}`}
                 className="absolute inset-0"
-                onPointerDownCapture={stopAuto}
               >
                 <AnimatePresence mode="popLayout" initial={false}>
                   <motion.div
                     key={current.id}
                     className="absolute inset-0"
-                    initial={{ opacity: 0, scale: 0.94, filter: 'blur(6px)' }}
-                    animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
-                    exit={{ opacity: 0, scale: 1.04, filter: 'blur(6px)' }}
-                    transition={{ duration: 0.45, ease: ease.out }}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.3, ease: ease.out }}
                   >
-                    <Demo id={current.id} photos={photos} onInteract={stopAuto} />
+                    <Demo id={current.id} photos={photos} />
                   </motion.div>
                 </AnimatePresence>
               </div>
@@ -287,23 +172,9 @@ export function InsideRibbly({
               </Swap>
             </div>
 
-            <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-              <Magnetic className="w-full sm:w-auto">
-                <ButtonLink href={exampleHref} size="lg" block className="sm:w-auto">
-                  <Play className="size-4 fill-current" aria-hidden /> Ver una Ribbly completa
-                </ButtonLink>
-              </Magnetic>
-              <ButtonLink href="/galeria" variant="white" size="lg" block className="sm:w-auto">
-                <Gift className="size-5 text-brand" aria-hidden /> Quiero regalar una
-              </ButtonLink>
-            </div>
-            {maxScreens > experiences.length && (
-              <p className="max-w-md text-sm text-white/55">
-                Y hasta {maxScreens - experiences.length} sorpresas más, como playlists, cine y
-                series, revista, razones, diario, galletita de la fortuna y un cierre con todo lo
-                que vivieron.
-              </p>
-            )}
+            <ButtonLink href={exampleHref} size="lg" block className="sm:w-auto">
+              <Play className="size-4 fill-current" aria-hidden /> Ver una Ribbly completa
+            </ButtonLink>
           </div>
         </div>
       </div>
@@ -325,19 +196,19 @@ function PlanTag({ children, className }: { children: ReactNode; className?: str
   )
 }
 
-function Demo({ id, photos, onInteract }: DemoProps & { id: ExperienceId; photos: string[] }) {
+function Demo({ id, photos }: { id: ExperienceId; photos: string[] }) {
   switch (id) {
     case 'dedicatoria':
-      return <DedicationDemo onInteract={onInteract} />
+      return <DedicationDemo />
     case 'fotos':
-      return <PhotosDemo onInteract={onInteract} photos={photos} />
+      return <PhotosDemo photos={photos} />
     case 'cancion':
-      return <SongDemo onInteract={onInteract} />
+      return <SongDemo />
     case 'trivia':
-      return <TriviaDemo onInteract={onInteract} />
+      return <TriviaDemo />
     case 'jackpot':
-      return <JackpotDemo onInteract={onInteract} />
+      return <JackpotDemo />
     case 'cuponera':
-      return <CouponsDemo onInteract={onInteract} />
+      return <CouponsDemo />
   }
 }

@@ -211,8 +211,8 @@ export const ARCHETYPE_SPECS: ArchetypeSpec[] = [
     ],
     listing: {
       title: 'Ribbly para',
-      subtitle: 'El regalo digital perfecto para celebrar su amor.',
-      card: 'Un regalo lleno de amor para celebrar su historia juntos.',
+      subtitle: 'Para un aniversario, San Valentín o porque sí.',
+      card: 'Tu carta, fotos de ustedes, su canción y una cuponera para canjear.',
       guideTitle: 'Para Enamorar',
       guideText: 'Ideal para aniversarios, mesiversarios o simplemente decir "te amo".',
     },
@@ -569,10 +569,10 @@ export const ARCHETYPE_SPECS: ArchetypeSpec[] = [
     photos: ['1530103862676-de8c9debad1d', '1558636508-e0db3814bd1d', '1513151233558-d860c5398176'],
     listing: {
       title: 'Ribbly de',
-      subtitle: '¡Hacé que su día sea inolvidable, estés donde estés!',
-      card: '¡Celebrá su día de manera especial con un detalle inolvidable!',
+      subtitle: 'Para saludar en serio, aunque estés lejos.',
+      card: 'Fotos, tu carta, juegos y vales para canjear en su día.',
       guideTitle: 'Para Festejar',
-      guideText: 'La fiesta digital: saludos, recuerdos y juegos para su día.',
+      guideText: 'Con fotos de otros cumpleaños, tu carta y juegos.',
     },
     copy: {
       senderPrefix: 'Con cariño,',

@@ -205,7 +205,7 @@ describe('mensaje para mandar el regalo', () => {
     expect(plain).toContain(url)
     expect(plain).not.toContain('clave')
     expect(giftShareMessage({ recipientName: '', url, hasPassword: true })).toContain(
-      'La clave te la paso por acá aparte',
+      'Tiene clave: te la paso aparte',
     )
   })
 

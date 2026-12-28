@@ -12,7 +12,6 @@ import {
 } from '@/domain/sponsors'
 import { Button } from '@/ui/Button'
 import { cn } from '@/ui/cn'
-import { ConfettiBurst } from '@/ui/ConfettiBurst'
 import { Field, Input, Select, Textarea } from '@/ui/form'
 import { Notice, Spinner, spring } from '@/ui/motion'
 
@@ -73,19 +72,12 @@ export function LeadForm() {
           exit={{ opacity: 0 }}
           transition={spring.soft}
         >
-          <ConfettiBurst className="pointer-events-none absolute inset-0" />
-          <motion.span
-            className="mx-auto grid size-16 place-items-center rounded-full bg-brand text-white"
-            initial={{ scale: 0, rotate: -30 }}
-            animate={{ scale: 1, rotate: 0 }}
-            transition={{ ...spring.bouncy, delay: 0.15 }}
-          >
-            <Check className="size-8" strokeWidth={3} aria-hidden />
-          </motion.span>
-          <h3 className="mt-5 font-display text-3xl font-bold text-ink">¡Qué bueno!</h3>
+          <span className="mx-auto grid size-14 place-items-center rounded-full bg-brand text-white">
+            <Check className="size-7" strokeWidth={3} aria-hidden />
+          </span>
+          <h3 className="mt-5 font-display text-3xl font-bold text-ink">Recibimos tu mensaje</h3>
           <p className="mx-auto mt-2 max-w-sm leading-relaxed text-ink/65">
-            Recibimos el pedido de <strong className="text-ink">{sentTo}</strong>. Te escribimos en
-            los próximos días para contarte cómo seguimos.
+            Te escribimos en los próximos días por <strong className="text-ink">{sentTo}</strong>.
           </p>
           <Button variant="outline" className="mt-6" onClick={() => setStatus('idle')}>
             Enviar otro
@@ -112,7 +104,7 @@ export function LeadForm() {
               autoComplete="organization"
             />
           </Field>
-          <Field label="¿Qué sos?" htmlFor="lead-kind">
+          <Field label="Tipo de negocio" htmlFor="lead-kind">
             <Select id="lead-kind" name="kind" defaultValue="local">
               {SPONSOR_KINDS.map((k) => (
                 <option key={k} value={k}>
@@ -223,7 +215,7 @@ export function LeadForm() {
             </AnimatePresence>
             <Button type="submit" size="lg" disabled={status === 'sending'}>
               {status === 'sending' ? <Spinner /> : <Send className="size-5" aria-hidden />}
-              Quiero ser aliado
+              Enviar
             </Button>
             <p className="text-xs text-ink/45">
               Solo usamos tus datos para responderte sobre Ribbly para marcas.

@@ -1,7 +1,14 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { isDemoMode } from '@/server/demo'
 import { findBoxieByEditToken } from '@/server/editor'
-import { EDITOR_COOKIE, editorCookieOptions, issueEditorSession } from '@/server/editor-session'
+import {
+  EDITOR_COOKIE,
+  editorCookieOptions,
+  issueEditorSession,
+  issueMakerMark,
+  MAKER_COOKIE,
+  makerCookieOptions,
+} from '@/server/editor-session'
 import { log } from '@/server/log'
 import { clientIp, rateLimit } from '@/server/rate-limit'
 
@@ -28,6 +35,7 @@ export async function GET(request: NextRequest, { params }: RouteContext<'/edito
       issueEditorSession(found.boxieId, found.editTokenHash),
       editorCookieOptions(),
     )
+    response.cookies.set(MAKER_COOKIE, issueMakerMark(found.boxieId), makerCookieOptions())
     return response
   } catch (error) {
     log.error('No se pudo abrir el editor', error)

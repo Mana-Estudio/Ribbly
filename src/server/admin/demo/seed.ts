@@ -323,7 +323,7 @@ function seedPlans(): Plan[] {
       id: 'b0a1e7f4-1c2d-4e5f-8a9b-000000000003',
       slug: 'premium',
       name: 'Premium',
-      tagline: 'Todo, para un regalo inolvidable',
+      tagline: 'Todas las pantallas y los juegos',
       priceCents: 799_000,
       compareAtCents: 1_299_000,
       rank: 3,

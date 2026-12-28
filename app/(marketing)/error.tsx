@@ -25,7 +25,7 @@ export default function MarketingError({
   }, [error])
 
   return (
-    <div className="flex min-h-[70dvh] flex-col items-center justify-center bg-[linear-gradient(180deg,#fff0f3_0%,#ffffff_55%)] px-5 pt-[120px] pb-20 text-center">
+    <div className="flex min-h-[70dvh] flex-col items-center justify-center bg-paper/40 px-5 pt-[120px] pb-20 text-center">
       <motion.span
         className="mb-5"
         aria-hidden

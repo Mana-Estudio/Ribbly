@@ -8,6 +8,7 @@ import {
   parseBuyerContent,
   parseThemeConfig,
   readThemeConfig,
+  salvageBuyerContent,
 } from './config'
 import { arrayElement, getFieldMeta, objectShape } from './fields'
 import { contentSlides } from './plans'
@@ -202,5 +203,21 @@ describe('contenido del comprador', () => {
     expect(
       initialBuyerProps(coupons.kind, coupons.props as Record<string, unknown>).coupons,
     ).toHaveLength(8)
+  })
+})
+
+describe('salvageBuyerContent', () => {
+  it('un campo inválido no deja sin contenido al resto del regalo', () => {
+    const config = readThemeConfig(amistad.config)
+    const good = { title: 'El viaje a Mar del Plata' }
+    const content = salvageBuyerContent(config, {
+      recipientName: 'Lu',
+      senderName: 'Fede',
+      slides: { anecdota: good, dedicatoria: 'esto no es un objeto', noExiste: { a: 1 } },
+    })
+    expect(content.recipientName).toBe('Lu')
+    expect(content.senderName).toBe('Fede')
+    expect(content.slides.anecdota).toMatchObject(good)
+    expect(content.slides).not.toHaveProperty('noExiste')
   })
 })

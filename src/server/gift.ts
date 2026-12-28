@@ -155,7 +155,7 @@ export async function registerGiftOpen(boxieId: string): Promise<void> {
           to: buyerEmail,
           tag: 'gift-opened',
           ...giftOpenedEmail({
-            recipientName: boxie.recipient_name || 'Tu agasajado/a',
+            recipientName: boxie.recipient_name,
             accountUrl: siteUrl('/cuenta'),
           }),
         })

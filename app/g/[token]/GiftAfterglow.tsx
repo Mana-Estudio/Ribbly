@@ -18,7 +18,7 @@ function wasDismissed(): boolean {
 }
 
 /**
- * Al terminar el regalo: "¿Te emocionó? Respondele con una Ribbly". Quien lo
+ * Al terminar el regalo: "¿Te gustó? Respondele con una Ribbly". Quien lo
  * recibe acaba de vivir el producto; esto le da el camino para regalar uno
  * (a quien se lo mandó o a otra persona), con el cupón de bienvenida si está
  * vigente. Los links van etiquetados (utm_medium=regalo): en Marketing se ven
@@ -81,8 +81,8 @@ export function GiftAfterglow({
           </p>
           <p className="mt-1 text-sm text-neutral-600">
             {sender
-              ? `Devolvele el gesto a ${sender}, o sorprendé a alguien más.`
-              : 'Sorprendé a alguien con un regalo digital hecho por vos.'}
+              ? `Podés responderle a ${sender} con otra, o armar una para alguien más.`
+              : 'Podés armar una para alguien que quieras.'}
             {offer && (
               <>
                 {' '}

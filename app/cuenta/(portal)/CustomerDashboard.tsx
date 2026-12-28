@@ -2,26 +2,22 @@
 
 import { AnimatePresence, motion } from 'framer-motion'
 import {
-  Calendar,
   Check,
   Copy,
   Edit3,
   ExternalLink,
-  Eye,
   Gift,
   MessageCircle,
-  PartyPopper,
   Plus,
   Trash2,
   X,
 } from 'lucide-react'
-import Link from 'next/link'
 import type { Route } from 'next'
 import { useState, useTransition } from 'react'
 import type { CustomerPortalData } from '@/server/customer/data'
 import type { CustomerSpecialDate } from '@/server/customer/reminders'
-import { giftShareMessage, whatsappShareUrl } from '@/slides/editor/share'
-import { Button } from '@/ui/Button'
+import { formatLongDate, giftShareMessage, whatsappShareUrl } from '@/slides/editor/share'
+import { Button, ButtonLink } from '@/ui/Button'
 import { Icon } from '@/ui/Icon'
 import { addSpecialDateAction, deleteSpecialDateAction } from './actions'
 
@@ -53,8 +49,14 @@ export function CustomerDashboard({ name, data }: { name: string; data: Customer
   const [formMonth, setFormMonth] = useState(10)
   const [formNotes, setFormNotes] = useState('')
 
-  const handleCopyLink = (boxieId: string, url: string) => {
-    navigator.clipboard.writeText(url)
+  const handleCopyLink = async (boxieId: string, url: string) => {
+    try {
+      await navigator.clipboard.writeText(url)
+    } catch {
+      // Sin permiso para el portapapeles (algunos navegadores internos): que lo copie a mano.
+      window.prompt('Copiá el link:', url)
+      return
+    }
     setCopiedId(boxieId)
     setTimeout(() => setCopiedId(null), 2500)
   }
@@ -88,9 +90,10 @@ export function CustomerDashboard({ name, data }: { name: string; data: Customer
   }
 
   const handleDeleteDate = (dateId: string) => {
-    if (!confirm('¿Seguro que querés eliminar este recordatorio?')) return
+    if (!confirm('¿Borramos este recordatorio?')) return
     startTransition(async () => {
-      await deleteSpecialDateAction(dateId)
+      const res = await deleteSpecialDateAction(dateId)
+      if (!res.ok) alert(res.error ?? 'No pudimos borrar la fecha. Probá de nuevo.')
     })
   }
 
@@ -106,7 +109,7 @@ export function CustomerDashboard({ name, data }: { name: string; data: Customer
   )
   const suggestedRecipients = data.boxies
     .map((b) => b.recipientName.trim())
-    .filter((n) => n && n !== 'Agasajado/a' && !existingNames.has(n.toLowerCase()))
+    .filter((n) => n && !existingNames.has(n.toLowerCase()))
     .filter((v, i, a) => a.indexOf(v) === i) // únicos
 
   return (
@@ -115,71 +118,22 @@ export function CustomerDashboard({ name, data }: { name: string; data: Customer
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-            ¡Hola, {name}! <Icon name="hola" size="1.1em" style={{ verticalAlign: '-0.15em' }} />
+            Hola, {name}
           </h1>
           <p className="mt-1 text-sm text-neutral-600">
-            Acá podés seguir tus regalos, editarlos, compartirlos por WhatsApp y enterarte apenas
-            los abran.
+            Tus regalos: los que estás armando, los que ya mandaste y si los abrieron.
           </p>
         </div>
 
-        <Link href="/galeria">
-          <Button size="sm" className="gap-2">
-            <Gift className="size-4" /> Crear nuevo regalo
-          </Button>
-        </Link>
-      </div>
-
-      {/* Tarjetas de Métricas Rápidas */}
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-line bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold tracking-wider text-neutral-500 uppercase">
-              Mis Regalos
-            </span>
-            <div className="grid size-9 place-items-center rounded-xl bg-brand/10">
-              <Icon name="regalo" size={24} />
-            </div>
-          </div>
-          <p className="mt-2 font-display text-3xl font-bold text-ink">{data.stats.totalBoxies}</p>
-          <p className="mt-1 text-xs text-neutral-500">Regalos comprados en total</p>
-        </div>
-
-        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold tracking-wider text-emerald-800 uppercase">
-              ¡Ya Abiertas!
-            </span>
-            <div className="grid size-9 place-items-center rounded-xl bg-emerald-100">
-              <Icon name="cotillon" size={24} />
-            </div>
-          </div>
-          <p className="mt-2 font-display text-3xl font-bold text-emerald-950">
-            {data.stats.openedCount}
-          </p>
-          <p className="mt-1 text-xs text-emerald-700">Abiertas por el agasajado</p>
-        </div>
-
-        <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold tracking-wider text-amber-800 uppercase">
-              En Edición
-            </span>
-            <div className="grid size-8 place-items-center rounded-xl bg-amber-100 text-amber-600">
-              <Edit3 className="size-4" />
-            </div>
-          </div>
-          <p className="mt-2 font-display text-3xl font-bold text-amber-950">
-            {data.stats.inDraftCount}
-          </p>
-          <p className="mt-1 text-xs text-amber-700">Pendientes de finalizar</p>
-        </div>
+        <ButtonLink href="/galeria" size="sm">
+          <Gift className="size-4" aria-hidden /> Nuevo regalo
+        </ButtonLink>
       </div>
 
       {/* Lista de Ribblys */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="font-display text-xl font-bold text-ink">Tus Regalos</h2>
+          <h2 className="font-display text-xl font-bold text-ink">Tus regalos</h2>
           {data.boxies.length > 0 && (
             <span className="text-xs text-neutral-500">{data.boxies.length} en total</span>
           )}
@@ -191,16 +145,13 @@ export function CustomerDashboard({ name, data }: { name: string; data: Customer
               <Icon name="destellos" size={40} />
             </div>
             <h3 className="mt-4 font-display text-lg font-bold text-ink">
-              Todavía no tenés ningún regalo
+              Todavía no tenés regalos
             </h3>
             <p className="mx-auto mt-1 max-w-sm text-xs text-neutral-500">
-              Cuando compres tu primer regalo interactivo, vas a poder editar fotos, música y ver
-              las visitas desde acá.
+              Si compraste con otro mail, cerrá la sesión y entrá con ese.
             </p>
             <div className="mt-6">
-              <Link href="/galeria">
-                <Button>Elegir un regalo para preparar</Button>
-              </Link>
+              <ButtonLink href="/galeria">Ver las temáticas</ButtonLink>
             </div>
           </div>
         ) : (
@@ -220,9 +171,12 @@ export function CustomerDashboard({ name, data }: { name: string; data: Customer
                         {boxie.code}
                       </span>
                       <h3 className="font-display text-lg font-bold text-ink">{boxie.themeName}</h3>
-                      <p className="text-xs text-neutral-600">
-                        Para: <span className="font-semibold text-ink">{boxie.recipientName}</span>
-                      </p>
+                      {boxie.recipientName && (
+                        <p className="text-xs text-neutral-600">
+                          Para:{' '}
+                          <span className="font-semibold text-ink">{boxie.recipientName}</span>
+                        </p>
+                      )}
                     </div>
 
                     {/* Badge de estado */}
@@ -232,45 +186,30 @@ export function CustomerDashboard({ name, data }: { name: string; data: Customer
                           ? 'bg-emerald-100 text-emerald-800'
                           : boxie.status === 'ready'
                             ? 'bg-violet-100 text-violet-800'
-                            : 'bg-amber-100 text-amber-800'
+                            : boxie.status === 'draft'
+                              ? 'bg-amber-100 text-amber-800'
+                              : 'bg-neutral-200/70 text-neutral-700'
                       }`}
                     >
-                      {boxie.status === 'opened' ? (
-                        <>
-                          <PartyPopper className="size-3.5" /> ¡Abierta!
-                        </>
-                      ) : boxie.status === 'ready' ? (
-                        <>
-                          <Gift className="size-3.5" /> Lista
-                        </>
-                      ) : (
-                        <>
-                          <Edit3 className="size-3.5" /> En edición
-                        </>
-                      )}
+                      {boxie.statusLabel}
                     </span>
                   </div>
 
-                  {/* Métricas de apertura */}
-                  <div className="mt-5 rounded-2xl bg-neutral-50 p-3.5 text-xs text-neutral-600">
-                    {boxie.openCount > 0 ? (
-                      <div className="flex items-center justify-between">
-                        <span className="flex items-center gap-1.5 font-medium text-emerald-700">
-                          <Eye className="size-4" /> Abierta {boxie.openCount}{' '}
-                          {boxie.openCount === 1 ? 'vez' : 'veces'}
-                        </span>
-                        {boxie.firstOpenedAt && (
-                          <span className="text-[11px] text-neutral-400">
-                            Primera vez: {new Date(boxie.firstOpenedAt).toLocaleDateString('es-AR')}
-                          </span>
-                        )}
-                      </div>
-                    ) : (
-                      <div className="flex items-center gap-1.5 text-neutral-500">
-                        <Calendar className="size-3.5" /> Aún no fue abierta por el agasajado
-                      </div>
-                    )}
-                  </div>
+                  <p className="mt-4 text-sm text-neutral-600">
+                    {boxie.openCount > 0
+                      ? `Abierta ${boxie.openCount} ${boxie.openCount === 1 ? 'vez' : 'veces'}${
+                          boxie.firstOpenedAt
+                            ? `, la primera el ${formatLongDate(boxie.firstOpenedAt)}`
+                            : ''
+                        }.`
+                      : boxie.status === 'draft'
+                        ? `Tenés hasta el ${formatLongDate(boxie.expiresAt)} para terminarla.`
+                        : boxie.status === 'ready'
+                          ? `Todavía no la abrieron. Queda online hasta el ${formatLongDate(boxie.expiresAt)}.`
+                          : boxie.status === 'expired'
+                            ? `Venció el ${formatLongDate(boxie.expiresAt)}.`
+                            : null}
+                  </p>
                 </div>
 
                 {/* Acciones */}
@@ -283,7 +222,7 @@ export function CustomerDashboard({ name, data }: { name: string; data: Customer
                           giftShareMessage({
                             recipientName: boxie.recipientName,
                             url: boxie.giftUrl,
-                            hasPassword: false,
+                            hasPassword: boxie.hasPassword,
                           }),
                         )}
                         target="_blank"
@@ -325,11 +264,15 @@ export function CustomerDashboard({ name, data }: { name: string; data: Customer
 
                   {/* Si está en edición, permitir continuar editando */}
                   {boxie.status === 'draft' && (
-                    <Link href={`/cuenta/ribblys/${boxie.id}/editar` as Route}>
-                      <Button size="sm" variant="secondary" className="gap-1.5 text-xs">
-                        <Edit3 className="size-3.5" /> Seguir editando
-                      </Button>
-                    </Link>
+                    // Sin precarga: abrir esa ruta cambia el link del editor.
+                    <ButtonLink
+                      href={`/cuenta/ribblys/${boxie.id}/editar` as Route}
+                      prefetch={false}
+                      size="sm"
+                      variant="secondary"
+                    >
+                      <Edit3 className="size-3.5" aria-hidden /> Seguir editando
+                    </ButtonLink>
                   )}
                 </div>
               </motion.div>
@@ -344,13 +287,11 @@ export function CustomerDashboard({ name, data }: { name: string; data: Customer
           <div>
             <div className="flex items-center gap-2">
               <Icon name="calendario" size={26} />
-              <h2 className="font-display text-xl font-bold text-ink">
-                Fechas Especiales y Recordatorios
-              </h2>
+              <h2 className="font-display text-xl font-bold text-ink">Recordatorios</h2>
             </div>
             <p className="mt-1 text-xs text-neutral-600">
-              Guardá cumpleaños y aniversarios. Te avisamos 10 días antes por mail con un cupón de{' '}
-              <strong>15% OFF (RECORDAR15)</strong> para armarles una nueva sorpresa con descuento.
+              Guardá cumpleaños y aniversarios: te avisamos por mail 10 días antes, con un cupón del
+              15%.
             </p>
           </div>
 
@@ -375,10 +316,7 @@ export function CustomerDashboard({ name, data }: { name: string; data: Customer
         {/* Sugerencia inteligente de agasajados pasados */}
         {suggestedRecipients.length > 0 && !showForm && (
           <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-brand/5 p-3 text-xs text-ink">
-            <span className="inline-flex items-center gap-1 font-medium text-brand">
-              <Icon name="idea" size={16} /> Sugerencia rápida:
-            </span>
-            <span>¿Querés agendar la fecha de</span>
+            <span>Agendar la fecha de:</span>
             {suggestedRecipients.slice(0, 3).map((r) => (
               <button
                 key={r}
@@ -389,7 +327,6 @@ export function CustomerDashboard({ name, data }: { name: string; data: Customer
                 + {r}
               </button>
             ))}
-            <span>para no olvidarte el año próximo?</span>
           </div>
         )}
 
@@ -403,7 +340,7 @@ export function CustomerDashboard({ name, data }: { name: string; data: Customer
               exit={{ opacity: 0, height: 0 }}
               className="overflow-hidden rounded-2xl border border-brand/20 bg-brand/[0.03] p-5"
             >
-              <h3 className="font-display text-sm font-bold text-ink">Nuevo Recordatorio Anual</h3>
+              <h3 className="font-display text-sm font-bold text-ink">Nuevo recordatorio</h3>
 
               {formError && (
                 <p className="mt-2 rounded-xl bg-red-50 p-2.5 text-xs text-red-700">{formError}</p>
@@ -411,52 +348,62 @@ export function CustomerDashboard({ name, data }: { name: string; data: Customer
 
               <div className="mt-4 grid gap-4 sm:grid-cols-3">
                 <div>
-                  <label className="text-xs font-semibold text-neutral-700">
+                  <label htmlFor="fecha-nombre" className="text-xs font-semibold text-neutral-700">
                     Nombre de la persona
                   </label>
                   <input
+                    id="fecha-nombre"
                     type="text"
                     required
                     value={formName}
                     onChange={(e) => setFormName(e.target.value)}
                     placeholder="Ej: Sofi, Mamá, Lucas"
-                    className="mt-1 w-full rounded-xl border border-line bg-white px-3 py-2 text-xs text-ink shadow-xs focus:border-brand focus:outline-none"
+                    className="mt-1 w-full rounded-xl border border-line bg-white px-3 py-2 text-base text-ink shadow-xs focus:border-brand focus:outline-none sm:text-sm"
                   />
                 </div>
 
                 <div>
-                  <label className="text-xs font-semibold text-neutral-700">Ocasión</label>
+                  <label htmlFor="fecha-ocasion" className="text-xs font-semibold text-neutral-700">
+                    Ocasión
+                  </label>
                   <select
+                    id="fecha-ocasion"
                     value={formOccasion}
                     onChange={(e) => setFormOccasion(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-line bg-white px-3 py-2 text-xs text-ink shadow-xs focus:border-brand focus:outline-none"
+                    className="mt-1 w-full rounded-xl border border-line bg-white px-3 py-2 text-base text-ink shadow-xs focus:border-brand focus:outline-none sm:text-sm"
                   >
                     <option value="Cumpleaños">Cumpleaños</option>
                     <option value="Aniversario">Aniversario</option>
                     <option value="Día del Amigo">Día del Amigo</option>
-                    <option value="Fecha especial">Otra fecha especial</option>
+                    <option value="Fecha especial">Otra fecha</option>
                   </select>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-xs font-semibold text-neutral-700">Día</label>
+                    <label htmlFor="fecha-dia" className="text-xs font-semibold text-neutral-700">
+                      Día
+                    </label>
                     <input
+                      id="fecha-dia"
                       type="number"
                       min={1}
                       max={31}
                       required
                       value={formDay}
                       onChange={(e) => setFormDay(Number(e.target.value))}
-                      className="mt-1 w-full rounded-xl border border-line bg-white px-3 py-2 text-xs text-ink shadow-xs focus:border-brand focus:outline-none"
+                      className="mt-1 w-full rounded-xl border border-line bg-white px-3 py-2 text-base text-ink shadow-xs focus:border-brand focus:outline-none sm:text-sm"
                     />
                   </div>
                   <div>
-                    <label className="text-xs font-semibold text-neutral-700">Mes</label>
+                    <label htmlFor="fecha-mes" className="text-xs font-semibold text-neutral-700">
+                      Mes
+                    </label>
                     <select
+                      id="fecha-mes"
                       value={formMonth}
                       onChange={(e) => setFormMonth(Number(e.target.value))}
-                      className="mt-1 w-full rounded-xl border border-line bg-white px-3 py-2 text-xs text-ink shadow-xs focus:border-brand focus:outline-none"
+                      className="mt-1 w-full rounded-xl border border-line bg-white px-3 py-2 text-base text-ink shadow-xs focus:border-brand focus:outline-none sm:text-sm"
                     >
                       {MONTHS.map((m) => (
                         <option key={m.value} value={m.value}>
@@ -469,15 +416,16 @@ export function CustomerDashboard({ name, data }: { name: string; data: Customer
               </div>
 
               <div className="mt-3">
-                <label className="text-xs font-semibold text-neutral-700">
-                  Notas u observaciones (opcional)
+                <label htmlFor="fecha-notas" className="text-xs font-semibold text-neutral-700">
+                  Notas (opcional)
                 </label>
                 <input
+                  id="fecha-notas"
                   type="text"
                   value={formNotes}
                   onChange={(e) => setFormNotes(e.target.value)}
                   placeholder="Ej: Le gustan las flores, el año pasado le regalé la temática Pareja"
-                  className="mt-1 w-full rounded-xl border border-line bg-white px-3 py-2 text-xs text-ink shadow-xs focus:border-brand focus:outline-none"
+                  className="mt-1 w-full rounded-xl border border-line bg-white px-3 py-2 text-base text-ink shadow-xs focus:border-brand focus:outline-none sm:text-sm"
                 />
               </div>
 
@@ -503,10 +451,6 @@ export function CustomerDashboard({ name, data }: { name: string; data: Customer
         {(!data.specialDates || data.specialDates.length === 0) && !showForm ? (
           <div className="rounded-2xl border border-dashed border-neutral-200 p-8 text-center">
             <p className="text-sm font-semibold text-ink">No tenés fechas guardadas todavía</p>
-            <p className="mx-auto mt-1 max-w-md text-xs text-neutral-500">
-              Agregá los cumpleaños y aniversarios de las personas a las que te gusta regalar. Te
-              avisamos 10 días antes con el cupón con descuento para que nunca te tome por sorpresa.
-            </p>
             <div className="mt-4">
               <Button
                 size="sm"
@@ -514,7 +458,7 @@ export function CustomerDashboard({ name, data }: { name: string; data: Customer
                 onClick={() => setShowForm(true)}
                 className="gap-1.5 text-xs"
               >
-                <Plus className="size-3.5" /> Agregar mi primera fecha
+                <Plus className="size-3.5" /> Agregar una fecha
               </Button>
             </div>
           </div>
@@ -551,11 +495,11 @@ export function CustomerDashboard({ name, data }: { name: string; data: Customer
                     <div className="mt-1">
                       {date.status === 'today' ? (
                         <span className="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
-                          ¡Es hoy! <Icon name="cara-de-fiesta" size={14} className="ml-1" />
+                          Es hoy
                         </span>
                       ) : date.status === 'urgent' ? (
                         <span className="inline-flex items-center rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-800">
-                          Faltan {date.daysUntil} días · 15% OFF
+                          {date.daysUntil === 1 ? 'Mañana' : `En ${date.daysUntil} días`}
                         </span>
                       ) : date.status === 'soon' ? (
                         <span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-900">
@@ -563,7 +507,7 @@ export function CustomerDashboard({ name, data }: { name: string; data: Customer
                         </span>
                       ) : (
                         <span className="inline-flex items-center rounded-full bg-neutral-200/70 px-2 py-0.5 text-[10px] text-neutral-600">
-                          Faltan {date.daysUntil} días
+                          En {date.daysUntil} días
                         </span>
                       )}
                     </div>
@@ -575,7 +519,7 @@ export function CustomerDashboard({ name, data }: { name: string; data: Customer
                   onClick={() => handleDeleteDate(date.id)}
                   disabled={isPending}
                   className="rounded-lg p-1.5 text-neutral-400 transition hover:bg-red-50 hover:text-red-600"
-                  title="Eliminar recordatorio"
+                  aria-label={`Borrar el recordatorio de ${date.recipientName}`}
                 >
                   <Trash2 className="size-4" />
                 </button>

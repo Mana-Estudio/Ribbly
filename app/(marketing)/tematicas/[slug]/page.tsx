@@ -13,12 +13,9 @@ import {
   listPublicPlans,
   listPublishedThemes,
 } from '@/server/catalog'
-import type { IconName } from '@/domain/icons'
-import { Icon } from '@/ui/Icon'
 import { HoverZoom, LiftLink } from '@/ui/LiftLink'
 import { Reveal, Stagger, StaggerItem } from '@/ui/motion'
 import { BuyBox } from './BuyBox'
-import { Marquee } from './Marquee'
 import { ProductGallery } from './ProductGallery'
 
 export const dynamic = 'force-dynamic'
@@ -35,12 +32,6 @@ export async function generateMetadata({
     openGraph: { title, description: theme.listing.subtitle, images: [theme.listing.images[0]!] },
   }
 }
-
-const WHY: [IconName, string][] = [
-  ['cohete', 'Envío inmediato'],
-  ['mundo', 'Sin distancias'],
-  ['corazon-brillo', 'Emoción garantizada'],
-]
 
 export default async function ThemePage({ params, searchParams }: PageProps<'/tematicas/[slug]'>) {
   const { slug } = await params
@@ -74,18 +65,15 @@ export default async function ThemePage({ params, searchParams }: PageProps<'/te
 
   const others = all.filter((t) => t.id !== theme.id)
 
-  // Urgencia real: la fecha de esta temática si se viene, o la próxima fecha fuerte en temporada.
-  const upcoming = upcomingEvents(new Date(), 45)
-  const event =
-    upcoming.find((e) => e.theme === theme.slug && e.daysUntil <= e.leadDays + 7) ??
-    upcoming.find((e) => e.importance >= 2 && e.daysUntil <= e.leadDays)
+  // La fecha de esta temática, si ya se está acercando.
+  const event = upcomingEvents(new Date(), 45).find(
+    (e) => e.theme === theme.slug && e.daysUntil <= e.leadDays + 7,
+  )
   const occasion = event ? { name: event.name, daysUntil: event.daysUntil } : null
 
   return (
     <div className="bg-[#f8f9fa]">
-      <Marquee />
-
-      <div className="flex w-full justify-center px-2.5 pt-2.5 lg:px-5 lg:pt-8">
+      <div className="flex w-full justify-center px-2.5 pt-[92px] lg:px-5 lg:pt-[116px]">
         <div className="flex w-full max-w-[980px] flex-col overflow-hidden rounded-3xl bg-white shadow-[0_20px_60px_rgba(0,0,0,0.08)] lg:flex-row">
           <ProductGallery images={theme.listing.images} alt={theme.listing.highlight} />
 
@@ -104,7 +92,6 @@ export default async function ThemePage({ params, searchParams }: PageProps<'/te
               )}
               {recipient && (
                 <p className="mt-3 inline-flex max-w-full items-center gap-2 rounded-full bg-brand-soft px-3.5 py-1.5 text-sm font-semibold text-brand-dark">
-                  <Icon name="corazon-brillo" size={18} />
                   <span className="truncate">La Ribbly de {recipient}</span>
                 </p>
               )}
@@ -172,25 +159,6 @@ export default async function ThemePage({ params, searchParams }: PageProps<'/te
                 <span>Probá cómo se personaliza</span>
               </LiftLink>
             </StaggerItem>
-
-            <StaggerItem y={14} className="mt-5 border-t border-dashed border-neutral-200 pt-4">
-              <h2 className="mb-3 text-center text-xs font-bold tracking-widest text-neutral-500 uppercase">
-                ¿Por qué elegir Ribbly?
-              </h2>
-              <ul className="grid grid-cols-3 gap-2.5">
-                {WHY.map(([icon, text]) => (
-                  <li
-                    key={text}
-                    className="flex flex-col items-center gap-1.5 rounded-xl border border-neutral-100 bg-neutral-50 px-2 py-3"
-                  >
-                    <Icon name={icon} size={30} />
-                    <p className="text-center text-xs leading-tight font-semibold text-neutral-600">
-                      {text}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            </StaggerItem>
           </Stagger>
         </div>
       </div>
@@ -198,7 +166,7 @@ export default async function ThemePage({ params, searchParams }: PageProps<'/te
       {others.length > 0 && (
         <section className="w-full px-5 pt-12 pb-20 text-center">
           <Reveal as="h2" className="mb-6 font-display text-2xl font-bold text-ink">
-            Otras opciones
+            Otras temáticas
           </Reveal>
           <Stagger className="flex flex-wrap justify-center gap-5" step={0.1}>
             {others.map((t) => (

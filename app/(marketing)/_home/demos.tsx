@@ -22,11 +22,6 @@ import { ease, spring, useCalm } from '@/ui/motion'
  * misma letra redondeada) y que se pueden tocar.
  */
 
-export interface DemoProps {
-  /** Avisa que la persona tocó algo: la home deja de pasar sola a la siguiente. */
-  onInteract(): void
-}
-
 /** Timers que se limpian solos al desmontar. */
 export function useTimers() {
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
@@ -87,7 +82,7 @@ const LETTER = [
 
 type Envelope = 'closed' | 'open' | 'read'
 
-export function DedicationDemo({ onInteract }: DemoProps) {
+export function DedicationDemo() {
   const calm = useCalm()
   const timers = useTimers()
   const [phase, setPhase] = useState<Envelope>('closed')
@@ -105,7 +100,6 @@ export function DedicationDemo({ onInteract }: DemoProps) {
   }, [])
 
   const toggle = () => {
-    onInteract()
     if (phase === 'closed') open(0)
     else {
       timers.clear()
@@ -205,13 +199,12 @@ export function DedicationDemo({ onInteract }: DemoProps) {
 const CAPTIONS = ['Nuestro primer viaje ✈️', 'Tu cumple sorpresa 🎂', 'Esa tarde con amigos 🌅']
 const ROTATIONS = [-3, 6, -8]
 
-export function PhotosDemo({ onInteract, photos }: DemoProps & { photos: string[] }) {
+export function PhotosDemo({ photos }: { photos: string[] }) {
   const calm = useCalm()
   const [order, setOrder] = useState(() => photos.slice(0, 3).map((_, i) => i))
   const [seen, setSeen] = useState(0)
 
   const next = () => {
-    onInteract()
     setSeen((s) => s + 1)
     setOrder(([first, ...rest]) => [...rest, first!])
   }
@@ -307,7 +300,7 @@ const formatTime = (s: number) =>
   `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 const SONG_SECONDS = 195
 
-export function SongDemo({ onInteract }: DemoProps) {
+export function SongDemo() {
   const calm = useCalm()
   const [playing, setPlaying] = useState(true)
   const spin = useMotionValue(0)
@@ -322,7 +315,6 @@ export function SongDemo({ onInteract }: DemoProps) {
   })
 
   const toggle = () => {
-    onInteract()
     setPlaying((p) => !p)
   }
 
@@ -424,14 +416,13 @@ export function SongDemo({ onInteract }: DemoProps) {
 const OPTIONS = ['En el cine 🍿', 'En una plaza 🌳', 'En la costanera 🌊']
 const CORRECT = 2
 
-export function TriviaDemo({ onInteract }: DemoProps) {
+export function TriviaDemo() {
   const timers = useTimers()
   const [picked, setPicked] = useState<number | null>(null)
   const [won, setWon] = useState(false)
   const [misses, setMisses] = useState(0)
 
   const answer = (i: number) => {
-    onInteract()
     if (picked !== null) return
     setPicked(i)
     timers.at(900, () => {
@@ -442,7 +433,6 @@ export function TriviaDemo({ onInteract }: DemoProps) {
   }
 
   const restart = () => {
-    onInteract()
     setWon(false)
     setMisses(0)
   }
@@ -564,7 +554,7 @@ export function TriviaDemo({ onInteract }: DemoProps) {
 const SYMBOLS: IconName[] = ['cerezas', 'estrella', 'corazon-brillo', 'suerte', 'aviso', 'regalo']
 const IDLE: IconName[] = ['cerezas', 'corazon-brillo', 'estrella']
 
-export function JackpotDemo({ onInteract }: DemoProps) {
+export function JackpotDemo() {
   const calm = useCalm()
   const timers = useTimers()
   const [stopped, setStopped] = useState([true, true, true])
@@ -573,7 +563,6 @@ export function JackpotDemo({ onInteract }: DemoProps) {
   const spinning = stopped.some((s) => !s)
 
   const spin = () => {
-    onInteract()
     if (spinning) return
     setWon(false)
     setSpun(true)
@@ -693,12 +682,11 @@ const COUPONS = [
   { emoji: 'medialuna', title: 'Vale por un desayuno', detail: 'en la cama, un domingo' },
 ]
 
-export function CouponsDemo({ onInteract }: DemoProps) {
+export function CouponsDemo() {
   const [redeemed, setRedeemed] = useState(() => COUPONS.map(() => false))
   const count = redeemed.filter(Boolean).length
 
   const redeem = (i: number) => {
-    onInteract()
     setRedeemed((r) => r.map((v, j) => (j === i ? true : v)))
   }
 
@@ -774,7 +762,6 @@ export function CouponsDemo({ onInteract }: DemoProps) {
         {count > 0 && (
           <ReplayButton
             onClick={() => {
-              onInteract()
               setRedeemed(COUPONS.map(() => false))
             }}
             label="Empezar de nuevo"

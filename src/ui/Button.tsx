@@ -53,6 +53,8 @@ export type ButtonLinkProps = Omit<HTMLMotionProps<'a'>, 'href' | 'children'> &
     children?: ReactNode
     /** Links de afuera (WhatsApp, mailto, pestaña nueva): no pasan por el router. */
     external?: boolean
+    /** `false`: no precargar el destino (rutas que cambian algo al abrirse). */
+    prefetch?: boolean
   }
 
 /** Un link con cara de botón (y el mismo movimiento que `Button`). */
@@ -63,13 +65,22 @@ export function ButtonLink({
   block,
   href,
   external,
+  prefetch,
   ...props
 }: ButtonLinkProps) {
   const classes = cn(buttonVariants({ variant, size, block }), className)
   if (external) {
     return <motion.a href={href} className={classes} {...pressable(variant)} {...props} />
   }
-  return <MotionLink href={href as Route} className={classes} {...pressable(variant)} {...props} />
+  return (
+    <MotionLink
+      href={href as Route}
+      prefetch={prefetch}
+      className={classes}
+      {...pressable(variant)}
+      {...props}
+    />
+  )
 }
 
 /**

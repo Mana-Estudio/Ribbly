@@ -388,25 +388,22 @@ export function giftOpenedEmail(p: {
   themeName?: string
   accountUrl: string
 }): MailContent {
-  const recipient = p.recipientName.trim() || 'Tu agasajado/a'
-  const subject = `¡${recipient} acaba de abrir tu regalo!`
-  const preheader = `${recipient} abrió tu regalo sorpresa en este momento. ¡Qué emoción!`
+  const recipient = p.recipientName.trim() || 'Quien recibió tu regalo'
+  const subject = `${recipient} abrió tu regalo`
+  const preheader = `Lo acaba de abrir por primera vez.`
 
   const body = `
-<p style="font-size:20px;font-weight:bold;margin:0 0 14px;color:${INK}">¡Llegó el momento más esperado!</p>
-<p style="font-size:16px;line-height:1.6">Te avisamos que <strong>${esc(recipient)}</strong> acaba de abrir tu <strong>regalo digital en Ribbly</strong> en este instante.</p>
-<div style="background:#faf7f8;border:1px solid #ebd9df;border-radius:16px;padding:20px;margin:24px 0">
-  <p style="margin:0 0 8px;font-size:13px;color:#8a8190;text-transform:uppercase;font-weight:600;letter-spacing:0.5px">Detalles del regalo</p>
-  <p style="margin:0;font-weight:700;font-size:17px;color:${INK}">Para: ${esc(recipient)}</p>
-  ${p.themeName ? `<p style="margin:6px 0 0;font-size:14px;color:#6b6272">Temática: ${esc(p.themeName)}</p>` : ''}
-</div>
-<p style="font-size:15px;line-height:1.6">Ahora mismo está recorriendo la experiencia con las fotos, la música y las palabras que le dedicaste.</p>
-<p style="font-size:15px;line-height:1.6">¿Qué tal si le mandás un mensajito por WhatsApp para ver su reacción?</p>
-${button(p.accountUrl, 'Ver mis regalos en Mi Cuenta')}
-<p style="font-size:13px;color:#8a8190;margin-top:20px">Podés ver el estado de todas tus compras y regalos entregados desde tu portal de cliente.</p>
+<p style="font-size:20px;font-weight:bold;margin:0 0 12px">${esc(recipient)} abrió tu regalo</p>
+<p>Lo acaba de abrir por primera vez${p.themeName ? ` (temática ${esc(p.themeName)})` : ''}. Te avisamos por si querés escribirle.</p>
+${button(p.accountUrl, 'Ver mis regalos')}
 `
 
-  const text = `¡${recipient} acaba de abrir tu regalo!\n\nTe avisamos que ${recipient} acaba de abrir tu regalo en este momento.\n\nAhora mismo está viviendo la experiencia con las fotos, la música y las palabras que le dedicaste.\n\nPodés ver tus regalos en: ${p.accountUrl}\n\n¡Gracias por regalar momentos inolvidables con Ribbly!`
+  const text = `${recipient} abrió tu regalo.
+
+Lo acaba de abrir por primera vez. Te avisamos por si querés escribirle.
+
+Ver mis regalos: ${p.accountUrl}
+`
 
   return {
     subject,
@@ -414,6 +411,9 @@ ${button(p.accountUrl, 'Ver mis regalos en Mi Cuenta')}
     text,
   }
 }
+
+const REMINDER_REASON =
+  'Recibís este mail porque guardaste esta fecha en tu cuenta de Ribbly. Si no querés más avisos, borrala desde ahí.'
 
 /** Recordatorio anual de cumpleaños o aniversario para recomprar con descuento. */
 export function specialDateReminderEmail(p: {
@@ -425,28 +425,30 @@ export function specialDateReminderEmail(p: {
   storeUrl: string
 }): MailContent {
   const recipient = p.recipientName.trim()
-  const subject = `Se acerca el ${p.occasion} de ${recipient} (tenés ${p.discountPercent}% OFF)`
-  const preheader = `Faltan solo ${p.daysUntil} días para el ${p.occasion} de ${recipient}. Sorprendelo/a con un nuevo regalo en Ribbly.`
+  const when =
+    p.daysUntil <= 0 ? 'es hoy' : p.daysUntil === 1 ? 'es mañana' : `es en ${p.daysUntil} días`
+  const event = `${p.occasion} de ${recipient}`
+  const subject = `${event}: ${when}`
+  const preheader = `Con el cupón ${p.couponCode} tenés ${p.discountPercent}% de descuento.`
 
   const body = `
-<p style="font-size:20px;font-weight:bold;margin:0 0 14px;color:${INK}">¡No te cuelgues con el regalo!</p>
-<p style="font-size:16px;line-height:1.6">Faltan solo <strong>${p.daysUntil} días</strong> para el <strong>${esc(p.occasion)} de ${esc(recipient)}</strong>.</p>
-<p style="font-size:15px;line-height:1.6">Como el año pasado le hiciste un regalo inolvidable, queremos darte un beneficio exclusivo para que vuelvas a sorprender a ${esc(recipient)}:</p>
-<div style="background:#faf7f8;border:2px dashed ${BRAND};border-radius:16px;padding:24px;margin:24px 0;text-align:center">
-  <p style="margin:0 0 6px;font-size:13px;color:#8a8190;text-transform:uppercase;font-weight:600">Cupón de regalo exclusivo</p>
-  <p style="margin:0;font-size:28px;font-weight:900;letter-spacing:2px;color:${BRAND}">${esc(p.couponCode)}</p>
-  <p style="margin:8px 0 0;font-size:14px;font-weight:600;color:${INK}">${p.discountPercent}% de descuento en cualquier temática</p>
-</div>
-<p style="font-size:15px;line-height:1.6">Armarla te lleva solo 10 minutos y te asegurás un regalo original, emotivo e interactivo.</p>
-${button(p.storeUrl, 'Elegir temática y armar regalo')}
-<p style="font-size:13px;color:#8a8190;margin-top:20px">Cupón válido por los próximos 14 días. Aplicable al finalizar tu compra.</p>
+<p style="font-size:20px;font-weight:bold;margin:0 0 12px">${esc(event)}: ${when}</p>
+<p>Nos pediste que te avisáramos. Si le querés regalar una Ribbly, con este cupón tenés ${p.discountPercent}% de descuento:</p>
+<p style="background:#fff0f3;border-radius:12px;padding:16px;text-align:center;font-size:24px;font-weight:bold;letter-spacing:2px;color:${BRAND}">${esc(p.couponCode)}</p>
+${button(p.storeUrl, 'Elegir una temática')}
+<p style="font-size:14px;color:#6b6272">El cupón se carga en el checkout. Las fechas que te recordamos se cambian desde tu cuenta.</p>
 `
 
-  const text = `Se acerca el ${p.occasion} de ${recipient}\n\nFaltan solo ${p.daysUntil} días. Te regalamos un cupón de ${p.discountPercent}% OFF:\n\nCUPÓN: ${p.couponCode}\n\nElegí su temática y armá su regalo acá: ${p.storeUrl}`
+  const text = `${event}: ${when}.
+
+Nos pediste que te avisáramos. Con el cupón ${p.couponCode} tenés ${p.discountPercent}% de descuento (se carga en el checkout).
+
+Elegir una temática: ${p.storeUrl}
+`
 
   return {
     subject,
-    html: layout({ preheader, body }),
+    html: layout({ preheader, body, reason: REMINDER_REASON }),
     text,
   }
 }

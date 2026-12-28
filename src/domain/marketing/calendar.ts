@@ -71,7 +71,7 @@ const RULES: EventRule[] = [
     on: fixed(3, 8),
     leadDays: 5,
     importance: 1,
-    theme: 'amistad',
+    theme: null,
     idea: 'Mensajes entre amigas y compañeras de trabajo; mejor desde lo emocional que desde el descuento.',
   },
   {

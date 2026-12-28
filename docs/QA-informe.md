@@ -7,15 +7,16 @@ rompe un flujo o se ve roto en el celular · **P2** empeora la experiencia · **
 ## Última auditoría
 
 - Fecha: 2026-12-28 · Base `a6d81ae` · Modo: completa, antes de salir a producción.
-- Gates: 7/7 ✓ · build demo ✓ · E2E de Playwright con Firefox en escritorio y celular (sin los de
-  `editor-real`, que necesitan Supabase local y corren en el CI).
+- Gates: 7/7 ✓ · build demo ✓ · E2E de Playwright con Firefox en escritorio y celular (sin los de `editor-real`, que necesitan Supabase local).
 - Cubierto: código de pagos, checkout, mails, cuenta, recordatorios, editor y reproductor; 25 páginas
   a 360 px (scroll horizontal, contenido recortado, contraste, consola); home, galería, fichas,
   precios, checkout y ejemplos a 375 y 1280 px; volumen de las cuatro músicas medido fuera de línea.
 - Encontrado y arreglado: ver los mensajes de los commits del 2026-12-28.
 - Queda a mano: el rosa de la marca sobre blanco da 3,4:1 (AA pide 4,5:1 en texto chico): es una
   decisión de marca. La música se midió, no se escuchó.
-- No verificado: un pago real, los mails en una casilla real y Safari en un iPhone.
+- No verificado: un pago real, los mails en una casilla real, Safari en un iPhone y los E2E de
+  `editor-real` (compra, edición y regalo contra la base): GitHub Actions figura con 0 ejecuciones,
+  así que tampoco corren en el CI. Hay que habilitarlo en la organización.
 
 ## Hallazgos
 

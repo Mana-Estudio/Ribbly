@@ -152,7 +152,9 @@ que se decidió al bajarlo a código, sobre todo donde se aparta del documento.
 - **Sin compras inventadas en la portada (28/12/2026):** se sacó la cinta "María acaba de comprar una
   Ribbly", que completaba con ejemplos ficticios (publicidad engañosa: Ley 24.240, DNU 274/2019) y
   mostraba nombres de compradores reales. También se fueron los contadores y los avisos "de la casa".
-  Con un solo plan activo no se muestra la comparación de planes.
+  Con un solo plan activo no se muestra la comparación de planes. De la simplificación de la home se
+  recuperaron, a pedido del dueño, los pasos animados de "Cómo funciona" y la caja de regalo con
+  confeti del cierre: son parte de la personalidad de la marca, no sacarlos.
 - **Música y efectos en todas las Ribbly (28/12/2026):** cada temática tiene su música sintetizada
   (`src/slides/player/music-scores.ts`): vals en Cumpleaños, cajita de música en Pareja, ukelele y
   palmas en Amistad y kalimba para el resto. Arranca con el toque que abre el regalo, se apaga con el

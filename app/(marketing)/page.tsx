@@ -238,7 +238,13 @@ export default async function HomePage() {
         maxScreens={sf.maxScreens}
         fromPlan={fromPlan}
       />
-      <HowItWorks />
+      <HowItWorks
+        price={{ cents: sf.priceFromCents, from: byPlans }}
+        sample={{
+          name: homeThemes[0]?.name ?? 'Pareja',
+          emoji: homeThemes[0]?.emoji ?? 'corazon-flechado',
+        }}
+      />
       <Pricing
         priceCents={sf.priceFromCents}
         lifetimeDays={sf.lifetimeDays.max}

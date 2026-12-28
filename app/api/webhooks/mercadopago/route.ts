@@ -7,6 +7,9 @@ import { applyPaymentNotice, type PaymentStatus } from '@/server/payments'
 
 export const dynamic = 'force-dynamic'
 
+/** Nuestras órdenes son UUID: un pago con otra referencia no es de este checkout. */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 /**
  * Health check para validar conectividad desde herramientas externas o monitoreo.
  */
@@ -102,6 +105,15 @@ export async function POST(request: Request) {
       log.info('Pago de MP sin external_reference recibido en webhook', { paymentId: dataId })
       return NextResponse.json(
         { status: 'ignored', reason: 'no external_reference' },
+        { status: 200 },
+      )
+    }
+
+    // Sin esto, la base rechazaba el id, respondíamos 500 y MP reintentaba para siempre.
+    if (!UUID.test(payment.external_reference)) {
+      log.info('Pago de MP con una referencia que no es de una orden', { paymentId: dataId })
+      return NextResponse.json(
+        { status: 'ignored', reason: 'foreign external_reference' },
         { status: 200 },
       )
     }

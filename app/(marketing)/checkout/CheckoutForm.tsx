@@ -110,6 +110,16 @@ export function CheckoutForm({
     }
   }, [initialQuote.coupon, initialQuote.plan?.slug, theme.slug])
 
+  // Al volver con "atrás" desde Mercado Pago el navegador restaura la página
+  // como estaba: sin esto, el botón quedaba en "Redirigiendo..." para siempre.
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (e.persisted) setBusy(false)
+    }
+    window.addEventListener('pageshow', onShow)
+    return () => window.removeEventListener('pageshow', onShow)
+  }, [])
+
   async function requote(cupon: string | null, plan: string | null = quote.plan?.slug ?? null) {
     setBusy(true)
     const response = await fetch('/api/checkout/quote', {
@@ -135,10 +145,14 @@ export function CheckoutForm({
       document.getElementById('terms')?.focus()
       return
     }
+    const data = new FormData(e.currentTarget)
+    if (String(data.get('name') ?? '').trim().length < 2) {
+      setPaymentError('Escribí tu nombre completo.')
+      document.getElementById('name')?.focus()
+      return
+    }
     setPaymentError(null)
     setBusy(true)
-    const form = e.currentTarget
-    const data = new FormData(form)
     const response = await fetch('/api/checkout/preference', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -155,13 +169,19 @@ export function CheckoutForm({
         terminos: true,
       }),
     }).catch(() => null)
-    setBusy(false)
-    if (!response?.ok) {
-      const body = (await response?.json().catch(() => null)) as { error?: string } | null
+    const body = (await response?.json().catch(() => null)) as {
+      initPoint?: string
+      error?: string
+      recotizar?: boolean
+    } | null
+    if (!response?.ok || !body?.initPoint) {
+      setBusy(false)
       setPaymentError(body?.error ?? 'No pudimos crear el pago. Probá de nuevo.')
+      // El cupón dejó de valer entre medio: se muestra el total que se va a cobrar.
+      if (body?.recotizar) void requote(null)
       return
     }
-    const { initPoint } = (await response.json()) as { initPoint: string }
+    // El botón sigue ocupado hasta que se va la página: un segundo toque creaba otra orden.
     metaTrack('InitiateCheckout', {
       value: quote.totalCents / 100,
       currency: 'ARS',
@@ -169,7 +189,7 @@ export function CheckoutForm({
       content_type: 'product',
       num_items: 1,
     })
-    window.location.href = initPoint
+    window.location.href = body.initPoint
   }
 
   const exampleHref = `/ejemplo/${theme.slug}` as Route
@@ -187,7 +207,7 @@ export function CheckoutForm({
         variants={item}
         className="rounded-3xl bg-white p-6 shadow-[0_10px_40px_rgba(0,0,0,0.06)] sm:p-8"
       >
-        <h1 className="mb-5 text-2xl font-bold text-ink">Finalizar Compra</h1>
+        <h1 className="mb-5 text-2xl font-bold text-ink">Finalizar compra</h1>
 
         <div className="mb-8 rounded-2xl border border-brand-muted bg-brand-soft p-5">
           <h2 className="font-bold text-brand lg:mb-4">
@@ -356,11 +376,11 @@ export function CheckoutForm({
                 ) : (
                   <>
                     <strong>
-                      {demo ? 'Versión de demostración.' : 'Todavía no cobramos online.'}
+                      {demo
+                        ? 'Versión de demostración: acá no se cobra.'
+                        : 'En este momento no podemos cobrar.'}
                     </strong>{' '}
-                    El precio y los cupones son reales (se calculan en el servidor), pero el pago
-                    con Mercado Pago se habilita en el próximo paso del proyecto. Mientras tanto,
-                    podés probar el editor: es el mismo que usás después de comprar.
+                    Mientras tanto, podés probar el editor: es el mismo que usás después de comprar.
                   </>
                 )}
               </p>

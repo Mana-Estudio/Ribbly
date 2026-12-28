@@ -76,6 +76,11 @@ export function env(): ServerEnv {
   return cached
 }
 
-export function siteUrl(path = '/'): string {
-  return new URL(path, `${env().NEXT_PUBLIC_SITE_URL}/`).toString()
+/**
+ * Un link absoluto del sitio. Sin `path`, el dominio solo y SIN barra final:
+ * los mails arman `${siteUrl()}/cuenta` y con la barra salía "//cuenta".
+ */
+export function siteUrl(path = ''): string {
+  const base = env().NEXT_PUBLIC_SITE_URL
+  return path ? new URL(path, `${base}/`).toString() : base
 }

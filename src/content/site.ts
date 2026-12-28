@@ -6,7 +6,7 @@
 export const site = {
   name: 'Ribbly',
   shortName: 'Ribbly',
-  tagline: 'Conectando emociones y rompiendo distancias. Regalos digitales con alma.',
+  tagline: 'Regalos digitales con fotos, música y juegos, que se mandan por WhatsApp.',
   location: 'Buenos Aires, Argentina',
   instagramHandle: '@ribbly.app',
   emails: {
@@ -30,9 +30,6 @@ export const site = {
   },
   social: {
     instagram: 'https://instagram.com/ribbly.app',
-    tiktok: 'https://tiktok.com',
-    youtube: 'https://youtube.com',
-    facebook: 'https://facebook.com',
   },
   /**
    * Datos del responsable para los textos legales (Términos v2.0, 12/12/2026).
@@ -64,12 +61,13 @@ export const site = {
 /** URL pública del sitio (metadatos, links absolutos y datos estructurados). */
 export function siteUrl(): string {
   // `||` y no `??`: una variable definida pero vacía también cae al valor por defecto.
-  return (
+  const url =
     process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
     (process.env.VERCEL_PROJECT_PRODUCTION_URL
       ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
       : 'http://localhost:3000')
-  )
+  // Sin barra final: si la variable la trae, el sitemap armaba "//galeria".
+  return url.replace(/\/+$/, '')
 }
 
 /** Cómo funciona una Ribbly, de la compra al regalo (home y checkout). */
@@ -77,22 +75,22 @@ export const howItWorks = [
   {
     icon: 'bag',
     title: 'Elegís y comprás',
-    text: 'Elegís la temática, completás tus datos y pagás de forma segura.',
+    text: 'Elegís la temática, completás tus datos y pagás con Mercado Pago.',
   },
   {
     icon: 'mail',
     title: 'Recibís el acceso',
-    text: 'Entrás directo al editor y te llega un mail con tu link personal.',
+    text: 'Entrás al editor y te llega un mail con tu link para volver cuando quieras.',
   },
   {
     icon: 'pen',
     title: 'Personalizás',
-    text: 'Cargás fotos, dedicatoria, su canción y anécdotas, con la vista previa en vivo.',
+    text: 'Cargás las fotos, la carta, su canción y los juegos. Vas viendo cómo queda.',
   },
   {
     icon: 'gift',
     title: 'Regalás',
-    text: 'La bloqueás y le mandás el link único por WhatsApp.',
+    text: 'La bloqueás y le mandás el link por WhatsApp.',
   },
 ] as const
 
@@ -101,10 +99,10 @@ export type HowItWorksIcon = (typeof howItWorks)[number]['icon']
 export type ContactArea = 'ayuda' | 'marketing' | 'comercial' | 'reclamos' | 'rrhh' | 'general'
 
 export const contactAreas: { value: ContactArea; label: string; email: string }[] = [
-  { value: 'ayuda', label: 'Quiero editar mi regalo / Ayuda', email: site.emails.help },
-  { value: 'marketing', label: 'Quiero contactarme con Publicidad', email: site.emails.marketing },
-  { value: 'comercial', label: 'Área Comercial / Ventas', email: site.emails.marketing },
-  { value: 'reclamos', label: 'Reclamos o Problemas Técnicos', email: site.emails.complaints },
-  { value: 'rrhh', label: 'Enviar mi Curriculum (RRHH)', email: site.emails.jobs },
-  { value: 'general', label: 'Otras consultas generales', email: site.emails.hello },
+  { value: 'ayuda', label: 'Ayuda con mi Ribbly', email: site.emails.help },
+  { value: 'marketing', label: 'Publicidad y prensa', email: site.emails.marketing },
+  { value: 'comercial', label: 'Ventas y empresas', email: site.emails.marketing },
+  { value: 'reclamos', label: 'Reclamos y problemas técnicos', email: site.emails.complaints },
+  { value: 'rrhh', label: 'Trabajar en Ribbly', email: site.emails.jobs },
+  { value: 'general', label: 'Otra consulta', email: site.emails.hello },
 ]

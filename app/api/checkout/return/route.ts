@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import type { Json } from '@/server/db/database.types'
 import { log } from '@/server/log'
 import { getPayment, summarizePayment } from '@/server/mercadopago'
-import { applyPaymentNotice, type PaymentStatus } from '@/server/payments'
+import { applyPaymentNotice, isUndelivered, type PaymentStatus } from '@/server/payments'
 
 export const dynamic = 'force-dynamic'
 
@@ -65,6 +65,13 @@ export async function GET(request: Request) {
     // Pago aprobado y Ribbly recién creada → directo al editor.
     if (outcome.created && outcome.links) {
       return redirect(new URL(outcome.links.editor).pathname)
+    }
+
+    // Cobrado pero sin Ribbly (monto distinto, orden cancelada, pago doble): no
+    // se le puede decir "el link está en tu mail". Se revisa a mano.
+    // (Si el webhook llegó antes, acá el resultado es "duplicate" y tampoco hay Ribbly.)
+    if (payment.status === 'approved' && (isUndelivered(outcome) || !outcome.boxieId)) {
+      return redirect('/checkout/error?razon=en-revision')
     }
 
     // Aprobado pero Ribbly ya existía (doble redirect, pago repetido idempotente).

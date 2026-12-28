@@ -179,6 +179,31 @@ export function parseBuyerContent(
   }
 }
 
+/**
+ * Lo mismo, pero para mostrar un regalo ya entregado: un campo que no cumple su
+ * regla se rescata solo (salvage.ts) en vez de dejar sin contenido a todo el
+ * regalo.
+ */
+export function salvageBuyerContent(
+  config: ParsedThemeConfig,
+  input: { recipientName: string; senderName: string; slides: Record<string, unknown> },
+): BuyerContent {
+  const slides: Record<string, Record<string, unknown>> = {}
+  for (const slide of config.slides) {
+    const raw = input.slides[slide.key]
+    const style = readStyleChoice(raw)
+    const layout = layoutValue(readLayout(raw))
+    const schema = slideDefinitions[slide.kind].buyerSchema
+    const content = {
+      ...(schema ? salvageContent(schema, raw) : {}),
+      ...(Object.keys(style).length ? { [STYLE_FIELD]: style } : {}),
+      ...(layout ? { [LAYOUT_FIELD]: layout } : {}),
+    }
+    if (Object.keys(content).length) slides[slide.key] = content
+  }
+  return { recipientName: input.recipientName, senderName: input.senderName, slides }
+}
+
 /** Lo que falta para poder bloquear y regalar. Vacío = lista para bloquear. */
 export function missingForLock(config: ParsedThemeConfig, content: BuyerContent): MissingField[] {
   const missing: MissingField[] = []

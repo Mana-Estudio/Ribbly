@@ -5,11 +5,15 @@ import {
   collectAssetIds,
   parseBuyerContent,
   readThemeConfig,
+  salvageBuyerContent,
   type ParsedThemeConfig,
 } from '@/slides/config'
 import { applyPlan, planOfOrder } from './boxie-plan'
 import { serviceDb, unwrap, unwrapMaybe } from './db/client'
 import { env, siteUrl } from './env'
+import { log } from './log'
+import { sendMail } from './mail/send'
+import { giftOpenedEmail } from './mail/templates'
 import { toLifecycle } from './mappers'
 import { signedMediaUrls } from './media'
 import { verifyPassword } from './security/password'
@@ -91,14 +95,21 @@ export async function giftContent(gift: Gift): Promise<GiftContent> {
     planOfOrder(gift.orderId),
   ])
   const config = applyPlan(readThemeConfig(version.config), plan)
-  const parsed = parseBuyerContent(config, {
+  const saved = {
     recipientName: gift.recipientName,
     senderName: gift.senderName,
     slides: Object.fromEntries(rows.map((r) => [r.slide_key, r.props])),
-  })
-  const content = parsed.success
-    ? parsed.data
-    : { recipientName: gift.recipientName, senderName: gift.senderName, slides: {} }
+  }
+  const parsed = parseBuyerContent(config, saved)
+  if (!parsed.success) {
+    // Un solo campo fuera de regla dejaba el regalo entero en blanco: se rescata
+    // pantalla por pantalla y queda el aviso (sin el contenido: es privado).
+    log.error('Un regalo tiene contenido que no valida: se muestra lo rescatable', undefined, {
+      boxieId: gift.boxieId,
+      campos: parsed.issues.map((issue) => issue.split(':')[0]).slice(0, 10),
+    })
+  }
+  const content = parsed.success ? parsed.data : salvageBuyerContent(config, saved)
   const media = await signedMediaUrls(
     gift.boxieId,
     GIFT_MEDIA_TTL_SECONDS,
@@ -140,29 +151,19 @@ export async function registerGiftOpen(boxieId: string): Promise<void> {
       const buyerEmail = (order as { buyer_email?: string } | null)?.buyer_email
 
       if (buyerEmail) {
-        const { sendMail } = await import('./mail/send')
-        const { giftOpenedEmail } = await import('./mail/templates')
-        const base = siteUrl()
-
         await sendMail({
           to: buyerEmail,
           tag: 'gift-opened',
           ...giftOpenedEmail({
             recipientName: boxie.recipient_name || 'Tu agasajado/a',
-            accountUrl: `${base}/cuenta`,
+            accountUrl: siteUrl('/cuenta'),
           }),
         })
 
-        const { log } = await import('./log')
-        log.info('Notificación de regalo abierto enviada al comprador', {
-          boxieId,
-          buyerEmail,
-          recipient: boxie.recipient_name,
-        })
+        log.info('Notificación de regalo abierto enviada al comprador', { boxieId })
       }
     } catch (err) {
-      const { log } = await import('./log')
-      log.error('No se pudo enviar la notificación de apertura al comprador', err)
+      log.error('No se pudo enviar la notificación de apertura al comprador', err, { boxieId })
     }
   }
 }

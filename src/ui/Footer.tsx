@@ -14,8 +14,7 @@ const EXPLORE: { href: Route; label: string }[] = [
   { href: '/', label: 'Inicio' },
   { href: '/galeria', label: 'Galería de temáticas' },
   { href: '/precios', label: 'Planes y precios' },
-  // El prototipo linkeaba /about, que no existía.
-  { href: '/nosotros', label: 'Nuestra historia' },
+  { href: '/nosotros', label: 'Quiénes somos' },
   { href: '/marcas', label: 'Ribbly para marcas' },
   { href: '/mi-ribbly', label: 'Ya compré: entrar a mi Ribbly' },
 ]
@@ -26,15 +25,6 @@ const HELP: { href: Route; label: string }[] = [
   { href: '/contacto', label: 'Contacto' },
   ...legalDocs.map((d) => ({ href: `/legales/${d.slug}` as Route, label: d.title })),
 ]
-
-/** Una red se muestra solo si apunta a un perfil (no a la portada de la red). */
-const isProfile = (url: string) => {
-  try {
-    return new URL(url).pathname.replace(/\/+$/, '').length > 1
-  } catch {
-    return false
-  }
-}
 
 function FooterHeading({ children }: { children: React.ReactNode }) {
   return (
@@ -56,13 +46,6 @@ export function Footer({ contact }: { contact: BusinessContact }) {
     ...(contact.whatsapp
       ? [{ network: 'whatsapp' as const, href: contact.whatsapp.url, label: 'WhatsApp' }]
       : []),
-    ...(
-      [
-        { network: 'tiktok', href: site.social.tiktok, label: 'TikTok' },
-        { network: 'youtube', href: site.social.youtube, label: 'YouTube' },
-        { network: 'facebook', href: site.social.facebook, label: 'Facebook' },
-      ] as const
-    ).filter((s) => isProfile(s.href)),
   ]
 
   return (
@@ -131,8 +114,8 @@ export function Footer({ contact }: { contact: BusinessContact }) {
         </StaggerItem>
 
         <StaggerItem>
-          <FooterHeading>Sigamos conectados</FooterHeading>
-          {social.length > 0 ? (
+          <FooterHeading>Redes</FooterHeading>
+          {social.length > 0 && (
             <div className="mb-8 flex flex-wrap justify-center gap-4 md:justify-start">
               {social.map((s) => (
                 <SocialButton key={s.network} href={s.href} label={s.label}>
@@ -140,12 +123,9 @@ export function Footer({ contact }: { contact: BusinessContact }) {
                 </SocialButton>
               ))}
             </div>
-          ) : (
-            <p className="mb-8 text-sm text-neutral-400">Pronto, en tus redes favoritas.</p>
           )}
           {contact.instagram && (
             <p className="-mt-4 mb-8 text-sm text-neutral-400">
-              Seguinos en{' '}
               <a
                 href={contact.instagram.url}
                 target="_blank"

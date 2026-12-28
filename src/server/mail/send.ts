@@ -6,7 +6,7 @@ import type { MailContent } from './templates'
 
 /**
  * Envío de mails. Con RESEND_API_KEY se manda por Resend; sin ella (desarrollo
- * y E2E) queda en una bandeja en memoria que se ve en /api/dev/outbox.
+ * y tests) queda en una bandeja en memoria (`devOutbox`).
  */
 
 export interface OutgoingMail extends MailContent {
@@ -63,11 +63,12 @@ export async function sendMail(mail: OutgoingMail): Promise<{ id: string | null 
     const outbox = devOutbox()
     outbox.unshift({ ...mail, sentAt: new Date().toISOString() })
     outbox.length = Math.min(outbox.length, 50)
-    log.info('mail (sin RESEND_API_KEY, queda en /api/dev/outbox)', {
-      to: mail.to,
-      subject: mail.subject,
-      tag: mail.tag,
-    })
+    // En producción un mail que no sale es una compra sin link del editor: avisa.
+    if (env().VERCEL_ENV === 'production') {
+      log.error('Falta RESEND_API_KEY: el mail NO se mandó', undefined, { tag: mail.tag })
+    } else {
+      log.info('Mail sin mandar (sin RESEND_API_KEY)', { subject: mail.subject, tag: mail.tag })
+    }
     return { id: null }
   }
 

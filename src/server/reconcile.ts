@@ -140,7 +140,6 @@ function report(orderId: string, payment: MpPayment, outcome: PaymentOutcome) {
       undefined,
       fields,
     )
-  } else if (outcome.outcome === 'amount_mismatch' || outcome.outcome === 'double_payment') {
-    log.error('Conciliación: pago aprobado que no se pudo entregar', undefined, fields)
   }
+  // Los aprobados que no se pudieron entregar los avisa applyPaymentNotice.
 }

@@ -2,6 +2,7 @@ import crypto from 'node:crypto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as DbClient from '@/server/db/client'
 import type * as MercadoPago from '@/server/mercadopago'
+import type * as Payments from '@/server/payments'
 
 /**
  * Pasarela de pago de punta a punta, con los handlers reales de las rutas.
@@ -39,6 +40,8 @@ const catalog = vi.hoisted(() => ({ getPublicSettings: vi.fn() }))
 const db = vi.hoisted(() => ({
   inserted: [] as Record<string, unknown>[],
   updated: [] as Record<string, unknown>[],
+  /** Con qué error falla el próximo alta de orden (una vez). */
+  insertError: null as { message: string; code: string } | null,
 }))
 
 vi.mock('@/server/mercadopago', async (importOriginal) => ({
@@ -46,7 +49,10 @@ vi.mock('@/server/mercadopago', async (importOriginal) => ({
   getPayment: mp.getPayment,
   createPreference: mp.createPreference,
 }))
-vi.mock('@/server/payments', () => payments)
+vi.mock('@/server/payments', async (importOriginal) => ({
+  isUndelivered: (await importOriginal<typeof Payments>()).isUndelivered,
+  ...payments,
+}))
 vi.mock('@/server/checkout', () => checkout)
 vi.mock('@/server/catalog', () => catalog)
 vi.mock('@/server/log', () => ({ log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }))
@@ -61,7 +67,11 @@ vi.mock('@/server/db/client', async (importOriginal) => {
         db.inserted.push(row)
         return {
           select: () => ({
-            single: async () => ({ data: { id: ORDER_ID }, error: null }),
+            single: async () => {
+              const error = db.insertError
+              db.insertError = null
+              return error ? { data: null, error } : { data: { id: ORDER_ID }, error: null }
+            },
           }),
         }
       },
@@ -223,6 +233,13 @@ describe('webhook de Mercado Pago', () => {
     expect(payments.applyPaymentNotice).not.toHaveBeenCalled()
   })
 
+  it('ignora pagos con una referencia ajena (no es un UUID de orden)', async () => {
+    mp.getPayment.mockResolvedValue(mpPayment({ external_reference: 'otra-tienda-123' }))
+    const res = await webhook(signedWebhook('123456789'))
+    expect(res.status).toBe(200)
+    expect(payments.applyPaymentNotice).not.toHaveBeenCalled()
+  })
+
   it('si MP o la base fallan responde 500 para que MP reintente', async () => {
     mp.getPayment.mockRejectedValue(new Error('MP caído'))
     const res = await webhook(signedWebhook('123456789'))
@@ -285,6 +302,20 @@ describe('retorno de Mercado Pago', () => {
       returnUrl({ payment_id: '123456789', external_reference: ORDER_ID }),
     )
     expect(res.headers.get('location')).toBe('https://ribbly.test/checkout/exito')
+  })
+
+  it.each([
+    ['monto distinto', { outcome: 'amount_mismatch', boxieId: null }],
+    ['orden cancelada', { outcome: 'order_cancelled', boxieId: null }],
+    ['segundo pago de la misma orden', { outcome: 'double_payment', boxieId: 'b1' }],
+    ['el webhook ya lo había rechazado', { outcome: 'duplicate', boxieId: null }],
+  ])('cobrado pero sin entregar (%s): no promete el mail con el link', async (_name, result) => {
+    mp.getPayment.mockResolvedValue(mpPayment())
+    payments.applyPaymentNotice.mockResolvedValue({ ...result, created: false, links: null })
+    const res = await checkoutReturn(
+      returnUrl({ payment_id: '123456789', external_reference: ORDER_ID }),
+    )
+    expect(res.headers.get('location')).toContain('/checkout/error?razon=en-revision')
   })
 
   it('pendiente (efectivo, en revisión): pantalla de pendiente', async () => {
@@ -429,6 +460,50 @@ describe('crear preferencia de pago', () => {
     const res = await preference(preferenceRequest({ ...validBody, terminos: false }))
     expect(res.status).toBe(400)
     expect(db.inserted).toHaveLength(0)
+  })
+
+  it('si a la base le faltan las columnas de los Términos, la venta sale igual', async () => {
+    mockQuote(1500000)
+    mp.createPreference.mockResolvedValue({
+      id: 'p',
+      init_point: 'https://mp/x',
+      sandbox_init_point: '',
+    })
+    db.insertError = { message: "Could not find the 'terms_version' column", code: 'PGRST204' }
+    const res = await preference(preferenceRequest({ ...validBody, terminos: true }))
+    expect(res.status).toBe(200)
+    expect(db.inserted).toHaveLength(2)
+    expect(db.inserted[1]).not.toHaveProperty('terms_version')
+  })
+
+  it('otro error de la base no se reintenta', async () => {
+    mockQuote(1500000)
+    db.insertError = { message: 'permission denied', code: '42501' }
+    const res = await preference(preferenceRequest({ ...validBody, terminos: true }))
+    expect(res.status).toBe(500)
+    expect(db.inserted).toHaveLength(1)
+  })
+
+  it('el cupón dejó de valer antes de pagar: avisa y no cobra el precio de lista', async () => {
+    mockQuote(1500000)
+    checkout.quoteCheckout.mockResolvedValue({
+      ...(await checkout.quoteCheckout()),
+      couponError: 'Ese cupón ya venció.',
+    })
+    const res = await preference(preferenceRequest({ ...validBody, cupon: 'RIBBLY10' }))
+    expect(res.status).toBe(409)
+    expect(await res.json()).toMatchObject({
+      error: expect.stringContaining('Ese cupón ya venció.'),
+      recotizar: true,
+    })
+    expect(db.inserted).toHaveLength(0)
+    expect(mp.createPreference).not.toHaveBeenCalled()
+  })
+
+  it('un nombre de puros espacios se rechaza diciendo qué corregir', async () => {
+    const res = await preference(preferenceRequest({ ...validBody, nombre: '   ' }))
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toBe('Escribí tu nombre completo.')
   })
 
   it('orden gratis (cupón 100%): se aprueba sin MP y va al editor', async () => {

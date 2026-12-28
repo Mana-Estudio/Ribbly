@@ -32,6 +32,23 @@ export interface PaymentNotice {
   raw?: Json
 }
 
+/**
+ * Mercado Pago cobró pero la base no entregó la Ribbly: el monto no coincide,
+ * la orden estaba cancelada o no existe, o es un segundo pago de la misma orden.
+ * Alguien lo tiene que resolver a mano (entregar o devolver).
+ */
+const UNDELIVERED = new Set([
+  'amount_mismatch',
+  'order_cancelled',
+  'double_payment',
+  'order_not_found',
+])
+
+/** ¿Este aviso es de un pago cobrado que quedó sin entregar? */
+export function isUndelivered(outcome: Pick<PaymentOutcome, 'outcome' | 'created'>): boolean {
+  return !outcome.created && UNDELIVERED.has(outcome.outcome)
+}
+
 export interface PaymentOutcome {
   outcome: string
   boxieId: string | null
@@ -61,6 +78,15 @@ export async function applyPaymentNotice(notice: PaymentNotice): Promise<Payment
   if (!row) throw new Error('apply_payment no devolvió resultado')
 
   if (!row.created || !row.boxie_id) {
+    if (notice.status === 'approved' && isUndelivered(row)) {
+      // Plata cobrada sin regalo entregado: tiene que avisar, venga del canal que venga.
+      log.error('Pago aprobado sin entregar: hay que revisarlo a mano', undefined, {
+        orderId: notice.orderId,
+        paymentId: notice.paymentId,
+        outcome: row.outcome,
+        source: notice.source,
+      })
+    }
     return { outcome: row.outcome, boxieId: row.boxie_id, created: false, links: null }
   }
 

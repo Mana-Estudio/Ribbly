@@ -198,7 +198,9 @@ export const getStorefront = cache(async (): Promise<Storefront> => {
       : settings.basePriceCents
 
   return {
-    themes,
+    // Con planes a la venta (aunque sea uno solo) se cobra el plan, no el
+    // precio de la temática: todo el sitio muestra lo mismo que el checkout.
+    themes: storePlans.length ? themes.map((t) => ({ ...t, priceCents: priceFromCents })) : themes,
     plans: storePlans,
     recommended: storePlans.find((p) => p.slug === recommended?.slug) ?? null,
     priceFromCents,

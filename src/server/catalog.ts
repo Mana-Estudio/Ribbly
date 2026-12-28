@@ -44,6 +44,34 @@ export const DEFAULT_BUSINESS: BusinessInfo = {
   instagram: site.instagramHandle,
 }
 
+/**
+ * Los datos de muestra que dejaron la migración del panel y el seeder, con la
+ * marca vieja. Mientras nadie los cambie en Configuración no se publican: el
+ * mail no es de Ribbly y el teléfono es de mentira.
+ */
+const PLACEHOLDER_BUSINESS: BusinessInfo = {
+  name: 'Boxie Digital',
+  supportEmail: 'ayuda@boxiedigital.com.ar',
+  whatsapp: '+54 9 11 5555-0100',
+  instagram: '@boxie.app',
+}
+
+/** Los datos del negocio que cargó el panel, sin los de muestra. */
+export function publicBusiness(row: Partial<Record<keyof BusinessInfo, string>>): BusinessInfo {
+  const own = (key: keyof BusinessInfo) => {
+    const value = row[key]
+    return value === undefined || value.trim() === PLACEHOLDER_BUSINESS[key]
+      ? DEFAULT_BUSINESS[key]
+      : value
+  }
+  return {
+    name: own('name'),
+    supportEmail: own('supportEmail') || DEFAULT_BUSINESS.supportEmail,
+    whatsapp: own('whatsapp'),
+    instagram: own('instagram'),
+  }
+}
+
 // Solo las columnas públicas: las de rentabilidad (comisiones, meta del mes)
 // no son de la tienda (y la migración de soporte se las cierra a anon).
 const PUBLIC_SETTINGS =
@@ -73,12 +101,12 @@ export const getPublicSettings = cache(async (): Promise<PublicSettings> => {
     giftLifetimeDays: row.gift_lifetime_days,
     currency: row.currency,
     salesPaused: row.sales_paused === true,
-    business: {
-      name: row.business_name ?? DEFAULT_BUSINESS.name,
-      supportEmail: row.support_email || DEFAULT_BUSINESS.supportEmail,
-      whatsapp: row.whatsapp ?? DEFAULT_BUSINESS.whatsapp,
-      instagram: row.instagram ?? DEFAULT_BUSINESS.instagram,
-    },
+    business: publicBusiness({
+      name: row.business_name,
+      supportEmail: row.support_email,
+      whatsapp: row.whatsapp,
+      instagram: row.instagram,
+    }),
   }
 })
 

@@ -111,16 +111,12 @@ describe('reconcilePendingOrders', () => {
     expect(log.error).not.toHaveBeenCalled()
   })
 
-  it('avisa si el pago aprobado no se puede entregar (monto distinto)', async () => {
+  it('un pago aprobado que no se pudo entregar no cuenta como recuperado', async () => {
+    // El aviso lo da applyPaymentNotice (tests/unit/payments.test.ts), venga del canal que venga.
     const d = deps({ [ORDER_A]: [payment()] })
     d.apply.mockResolvedValueOnce(outcome({ outcome: 'amount_mismatch', created: false }))
-    await reconcilePendingOrders({ now: NOW }, d)
-
-    expect(log.error).toHaveBeenCalledWith(
-      expect.stringContaining('no se pudo entregar'),
-      undefined,
-      expect.objectContaining({ outcome: 'amount_mismatch' }),
-    )
+    expect((await reconcilePendingOrders({ now: NOW }, d)).recovered).toBe(0)
+    expect(log.error).not.toHaveBeenCalled()
   })
 
   it('una orden que falla (MP caído) no frena las demás', async () => {

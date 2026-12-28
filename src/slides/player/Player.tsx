@@ -97,7 +97,7 @@ export function Player({
 }: PlayerProps) {
   const count = config.slides.length
   // Para acotar las reglas de la maqueta a este reproductor (puede haber dos en la página).
-  const uid = useId().replace(/[^w-]/g, '')
+  const uid = useId().replace(/[^\w-]/g, '')
   const [selected, setSelected] = useState(() => Math.max(slide ?? initialSlide, 0))
   // Controlado: si la slide que manda el editor cambia, se la sigue.
   const [lastSlide, setLastSlide] = useState(slide)

@@ -5,6 +5,7 @@ import { parseAttributionPayload } from '@/domain/marketing/attribution'
 import { getPublicSettings } from '@/server/catalog'
 import { quoteCheckout } from '@/server/checkout'
 import { serviceDb, unwrap } from '@/server/db/client'
+import type { Database } from '@/server/db/database.types'
 import { env, siteUrl } from '@/server/env'
 import { log } from '@/server/log'
 import { marketingRepo } from '@/server/marketing/repo'
@@ -22,9 +23,12 @@ const PREFERENCE_TTL_MS = 48 * 60 * 60 * 1000
 const Body = z.object({
   tematica: z.string().regex(/^[a-z0-9-]{1,60}$/),
   cupon: z.string().max(40).optional().nullable(),
-  nombre: z.string().min(2).max(120),
-  email: z.string().email().max(254),
-  telefono: z.string().max(40).optional().nullable(),
+  nombre: z.string().trim().min(2, 'Escribí tu nombre completo.').max(120),
+  email: z
+    .string()
+    .trim()
+    .pipe(z.email('Revisá el mail: ahí te llega el acceso a tu Ribbly.').max(254)),
+  telefono: z.string().trim().max(40).optional().nullable(),
   plan: z
     .string()
     .regex(/^[a-z0-9-]{1,40}$/)
@@ -37,6 +41,28 @@ const Body = z.object({
   // esa orden queda sin versión, como las anteriores.
   terminos: z.literal(true).optional(),
 })
+
+/** El error de "esa columna no existe" (de PostgREST o de Postgres). */
+const isMissingColumn = (error: { code?: string } | null) =>
+  error?.code === 'PGRST204' || error?.code === '42703'
+
+type NewOrder = Database['public']['Tables']['orders']['Insert']
+
+/**
+ * Crea la orden con la constancia de los Términos aceptados. Si a la base le
+ * falta la migración 20261214120000 (esas dos columnas), vender importa más que
+ * la constancia: se guarda sin ella y queda la alerta.
+ */
+async function createOrder(row: NewOrder, terms: Partial<NewOrder>) {
+  const insert = (values: NewOrder) =>
+    serviceDb().from('orders').insert(values).select('id').single()
+  const result = await insert({ ...row, ...terms })
+  if (Object.keys(terms).length && isMissingColumn(result.error)) {
+    log.error('Falta aplicar la migración 20261214120000 (orders.terms_version)', result.error)
+    return unwrap(await insert(row), 'crear orden')
+  }
+  return unwrap(result, 'crear orden')
+}
 
 /** Guarda de dónde vino la orden. Nunca frena el pago. */
 async function saveAttribution(orderId: string, raw: unknown) {
@@ -59,7 +85,9 @@ async function saveAttribution(orderId: string, raw: unknown) {
 export async function POST(request: Request) {
   const parsed = Body.safeParse(await request.json().catch(() => null))
   if (!parsed.success) {
-    return NextResponse.json({ error: 'Datos inválidos.' }, { status: 400 })
+    // Lo que la persona puede corregir se le dice con todas las letras.
+    const fixable = parsed.error.issues.find((i) => i.path[0] === 'nombre' || i.path[0] === 'email')
+    return NextResponse.json({ error: fixable?.message ?? 'Datos inválidos.' }, { status: 400 })
   }
 
   if (
@@ -83,6 +111,18 @@ export async function POST(request: Request) {
       )
     }
 
+    // El cupón venció, se pausó o se agotó mientras completaba los datos: no se
+    // cobra el precio de lista sin avisar. El checkout muestra el total nuevo.
+    if (result.couponError) {
+      return NextResponse.json(
+        {
+          error: `${result.couponError} Actualizamos el total: revisalo antes de pagar.`,
+          recotizar: true,
+        },
+        { status: 409 },
+      )
+    }
+
     const { theme, quote } = result
     const provider = env().PAYMENTS_PROVIDER
 
@@ -91,35 +131,30 @@ export async function POST(request: Request) {
     const couponCode = quote.coupon?.code ?? null
 
     // Crear la orden (estado 'pending'; se actualiza a 'paid' cuando llegue el aviso).
-    const order = unwrap(
-      await serviceDb()
-        .from('orders')
-        .insert({
-          theme_id: theme.id,
-          theme_version_id: theme.versionId,
-          currency: 'ARS',
-          list_price_cents: quote.listPriceCents,
-          discount_cents: quote.discountCents,
-          amount_cents: quote.totalCents,
-          coupon_id: couponId,
-          coupon_code: couponCode,
-          buyer_name: nombre,
-          buyer_email: email,
-          buyer_phone: telefono ?? null,
-          payment_provider: provider === 'fake' ? 'fake' : 'mercadopago',
-          // Qué Términos aceptó y cuándo (cláusula 3.5; migración 20261214120000).
-          ...(terminos
-            ? {
-                terms_version: site.legal.termsVersion,
-                terms_accepted_at: new Date().toISOString(),
-              }
-            : {}),
-          // Solo con planes (la columna llega con la migración del panel).
-          ...(result.plan ? { plan_id: result.plan.id } : {}),
-        })
-        .select('id')
-        .single(),
-      'crear orden',
+    const order = await createOrder(
+      {
+        theme_id: theme.id,
+        theme_version_id: theme.versionId,
+        currency: 'ARS',
+        list_price_cents: quote.listPriceCents,
+        discount_cents: quote.discountCents,
+        amount_cents: quote.totalCents,
+        coupon_id: couponId,
+        coupon_code: couponCode,
+        buyer_name: nombre,
+        buyer_email: email,
+        buyer_phone: telefono || null,
+        payment_provider: provider === 'fake' ? 'fake' : 'mercadopago',
+        // Solo con planes (la columna llega con la migración del panel).
+        ...(result.plan ? { plan_id: result.plan.id } : {}),
+      },
+      // Qué Términos aceptó y cuándo (cláusula 3.5; migración 20261214120000).
+      terminos
+        ? {
+            terms_version: site.legal.termsVersion,
+            terms_accepted_at: new Date().toISOString(),
+          }
+        : {},
     )
     await saveAttribution(order.id, atribucion)
 

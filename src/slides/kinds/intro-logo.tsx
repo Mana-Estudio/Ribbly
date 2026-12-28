@@ -1,9 +1,11 @@
 import { EmojiText } from '@/ui/Icon'
+import { useCue } from '../player/use-sound'
 import { Appear, frames, Loop, Pop } from './motion'
 import type { Props } from './shared'
 
 export function IntroLogo({ theme, ctx }: Props<'intro.logo'>) {
   const active = ctx.active
+  useCue(active, 'chime', 0.5)
   return (
     <div
       style={{

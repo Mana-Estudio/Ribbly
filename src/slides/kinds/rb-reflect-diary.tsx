@@ -4,6 +4,7 @@ import type { BuyerPhoto } from '../fields'
 import { Confetti, CoupleScene, PETALS } from '../ribbly/art'
 import { Btn, Chip, piece, slideOfKind, Stage, T, u, useStored } from '../ribbly/ui'
 import { fill } from '../ribbly/vars'
+import { useCue } from '../player/use-sound'
 import { ease, frames, Loop, spring } from './motion'
 import type { Props } from './shared'
 
@@ -43,6 +44,8 @@ export function ReflectDiary({ theme, ctx }: Props<'reflect.diary'>) {
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState<Entry>(entry)
   const [saved, setSaved] = useState(false)
+  useCue(open, 'pageflip', 0.1)
+  useCue(saved, 'signature', 0.15)
   if (!active && open) setOpen(false)
 
   const today = new Date()

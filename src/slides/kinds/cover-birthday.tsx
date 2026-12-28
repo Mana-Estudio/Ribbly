@@ -2,6 +2,7 @@ import { motion } from 'framer-motion'
 import { useCalm } from '@/ui/motion'
 import { EmojiText } from '@/ui/Icon'
 import { RichText } from '../RichText'
+import { useCue } from '../player/use-sound'
 import { Appear, Pop } from './motion'
 import type { Props } from './shared'
 
@@ -17,6 +18,7 @@ export function CoverBirthday({ theme, ctx }: Props<'cover.birthday'>) {
   const active = ctx.active
   const calm = useCalm()
   const flicker = active && !calm
+  useCue(active, 'horn', 0.7)
   return (
     <div
       style={{

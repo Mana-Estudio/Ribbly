@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Icon } from '@/ui/Icon'
 import { Burst, Constellation, Cookie, Moon, Stars } from '../ribbly/art'
 import { Btn, editable, piece, Sheet, Stage, T, TapMark, u } from '../ribbly/ui'
+import { useCue } from '../player/use-sound'
 import { ease, frames, Loop, spring } from './motion'
 import type { Props } from './shared'
 
@@ -20,6 +21,8 @@ export function GameCookie({ theme, buyer, ctx }: Props<'game.cookie'>) {
   const [picked, setPicked] = useState<number | null>(null)
   const [saving, setSaving] = useState(false)
   if (!active && picked !== null) setPicked(null)
+  useCue(active && picked !== null, 'wrapper')
+  useCue(active && picked !== null, 'chime', 0.9)
   const bank = theme.messages.filter((m) => m.trim())
   const seed = (ctx.recipientName + ctx.senderName).length
   const message = buyer.message.trim() || bank[seed % Math.max(bank.length, 1)] || ''

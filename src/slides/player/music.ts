@@ -1,164 +1,15 @@
+import { SCORES, type Note, type Score, type Tune } from './music-scores'
 import { musicOutput } from './sound'
 
 /**
- * La música de fondo de la Ribbly de cumpleaños: un vals de fiesta, alegre y
- * saltarín, con el "Cumpleaños feliz" (de dominio público) en una marimba.
- * Bombo en el 1, palmas en el 2 y el 3, shaker, acordes cortitos y un bajo
- * que salta. Cuatro partes para que la vuelta no canse: la canción, un riff
- * propio, la canción con glockenspiel y el riff con otro ritmo. Todo
- * sintetizado y bajito: acompaña, no protagoniza (y baja sola cuando suena un
- * momento importante, ver `duck` en sound.ts).
+ * La música de fondo de la Ribbly: los instrumentos y el reproductor. Qué toca
+ * cada temática está en music-scores.ts. Todo sintetizado y bajito: acompaña,
+ * no protagoniza (y baja sola cuando suena un momento importante, ver `duck`
+ * en sound.ts).
  *
  * Se programa de a poco con el reloj del audio (no con timers), así no se
  * atrasa aunque la página esté ocupada.
  */
-
-const BPM = 138
-const BEAT = 60 / BPM
-/** Volumen de la música: de fondo, por debajo de los efectos. */
-const LEVEL = 0.28
-/** Una vuelta: 32 compases de 3/4 (cuatro partes de ocho). */
-const LOOP = 96
-
-type Part = 'melody' | 'glock' | 'riff' | 'bass' | 'pah' | 'kick' | 'clap' | 'shaker'
-interface Note {
-  beat: number
-  part: Part
-  midi: number[]
-  beats: number
-}
-
-const CHORDS = {
-  C: { pah: [60, 64, 67], bass: [48, 55], riff: [72, 76, 79, 84] },
-  G7: { pah: [59, 62, 65], bass: [43, 50], riff: [71, 74, 77, 79] },
-  C7: { pah: [58, 64, 67], bass: [48, 55], riff: [70, 72, 76, 79] },
-  F: { pah: [60, 65, 69], bass: [41, 48], riff: [69, 72, 77, 81] },
-} as const
-type Chord = keyof typeof CHORDS
-
-/** El acorde de cada tiempo de los ocho compases (las cuatro partes los repiten). */
-const HARMONY: Chord[][] = [
-  ['C', 'C', 'C'],
-  ['G7', 'G7', 'G7'],
-  ['G7', 'G7', 'G7'],
-  ['C', 'C', 'C'],
-  ['C7', 'C7', 'C7'],
-  ['F', 'F', 'F'],
-  ['C', 'C', 'G7'],
-  ['C', 'C', 'C'],
-]
-
-/** La canción: [tiempo, nota MIDI, duración en tiempos], en ocho compases. */
-const SONG: [number, number, number][] = [
-  [0, 69, 1],
-  [1, 67, 1],
-  [2, 72, 1],
-  [3, 71, 2],
-  [5, 67, 0.75],
-  [5.75, 67, 0.25],
-  [6, 69, 1],
-  [7, 67, 1],
-  [8, 74, 1],
-  [9, 72, 2],
-  [11, 67, 0.75],
-  [11.75, 67, 0.25],
-  [12, 79, 1],
-  [13, 76, 1],
-  [14, 72, 1],
-  [15, 71, 1],
-  [16, 69, 1],
-  [17, 77, 0.75],
-  [17.75, 77, 0.25],
-  [18, 76, 1],
-  [19, 72, 1],
-  [20, 74, 1],
-  [21, 72, 3],
-]
-/** El "Que los" que da pie a la canción (el levare, en el último tiempo de la parte anterior). */
-const PICKUP: [number, number, number][] = [
-  [-1, 67, 0.75],
-  [-0.25, 67, 0.25],
-]
-
-/**
- * El riff: por compás, seis corcheas con la nota del acorde que toca (0 a 3,
- * de grave a agudo) o un silencio (-1). Dos ritmos que se alternan.
- */
-const RIFFS = {
-  bounce: [
-    [0, -1, 1, 2, -1, 1],
-    [2, 1, -1, 3, -1, 2],
-  ],
-  offbeat: [
-    [-1, 0, 1, -1, 2, 1],
-    [3, -1, 2, 1, -1, 0],
-  ],
-}
-
-function buildScore(): Note[] {
-  const notes: Note[] = []
-  const add = (beat: number, part: Part, midi: number[], beats = 1) =>
-    notes.push({ beat, part, midi, beats })
-
-  // La canción en la primera y la tercera parte (la tercera, con glockenspiel).
-  for (const [start, glock] of [
-    [0, false],
-    [48, true],
-  ] as const) {
-    for (const [beat, midi, beats] of [...PICKUP, ...SONG]) {
-      add(start + beat, 'melody', [midi], beats)
-      if (glock) add(start + beat, 'glock', [midi + 12], beats)
-    }
-  }
-
-  // El riff en la segunda y la cuarta parte.
-  for (const [start, riff] of [
-    [24, RIFFS.bounce],
-    [72, RIFFS.offbeat],
-  ] as const) {
-    HARMONY.forEach((bar, b) => {
-      const at = start + b * 3
-      if (b === 7) {
-        // Cierra arriba y deja lugar para el "Que los" de la parte siguiente.
-        add(at, 'riff', [CHORDS[bar[0]!].riff[0]!], 1)
-        add(at + 1, 'riff', [CHORDS[bar[0]!].riff[3]!], 1)
-        return
-      }
-      riff[b % 2]!.forEach((index, i) => {
-        if (index < 0) return
-        add(at + i * 0.5, 'riff', [CHORDS[bar[Math.floor(i / 2)]!].riff[index]!], 0.5)
-      })
-    })
-  }
-
-  // El acompañamiento: bajo, "pa-pá", bombo, palmas y shaker, en los 32 compases.
-  for (let section = 0; section < 4; section++) {
-    // La primera vuelta de la canción va más liviana (sin palmas ni bajo que salta).
-    const full = section > 0
-    HARMONY.forEach((bar, b) => {
-      const at = section * 24 + b * 3
-      add(at, 'bass', [CHORDS[bar[0]!].bass[0]!])
-      if (full) add(at + 2.5, 'bass', [CHORDS[bar[2]!].bass[1]!], 0.5)
-      add(at + 1, 'pah', [...CHORDS[bar[1]!].pah])
-      add(at + 2, 'pah', [...CHORDS[bar[2]!].pah])
-      add(at, 'kick', [])
-      if (full) {
-        add(at + 1, 'clap', [])
-        add(at + 2, 'clap', [])
-      }
-      for (let i = 0; i < 6; i++) add(at + i * 0.5, 'shaker', [i % 2], 0.5)
-    })
-  }
-
-  // El levare de la primera parte suena al final de la vuelta.
-  return notes
-    .map((n) => (n.beat < 0 ? { ...n, beat: n.beat + LOOP } : n))
-    .sort((x, y) => x.beat - y.beat)
-}
-
-const SCORE = buildScore()
-/** Arranca por el "Que los" (el levare antes del primer compás). */
-const FIRST = SCORE.findIndex((n) => n.beat >= LOOP - 1)
 
 // ── Instrumentos ────────────────────────────────────────────────────────────
 
@@ -251,7 +102,38 @@ function lowpass(ac: BaseAudioContext, dest: AudioNode, f: number) {
   return filter
 }
 
-export function playNote(ac: BaseAudioContext, dest: AudioNode, note: Note, t: number) {
+/** Una nota sostenida que crece y se va (`seconds` en total). */
+function swell(
+  ac: BaseAudioContext,
+  dest: AudioNode,
+  t: number,
+  f: number,
+  gain: number,
+  seconds: number,
+) {
+  const osc = ac.createOscillator()
+  osc.type = 'triangle'
+  osc.frequency.value = f
+  const g = ac.createGain()
+  g.gain.value = 0
+  g.gain.setValueAtTime(0, t)
+  g.gain.linearRampToValueAtTime(gain, t + seconds * 0.35)
+  g.gain.setValueAtTime(gain, t + seconds * 0.6)
+  g.gain.linearRampToValueAtTime(0, t + seconds * 1.1)
+  osc.connect(g)
+  g.connect(dest)
+  osc.start(t)
+  osc.stop(t + seconds * 1.1 + 0.05)
+}
+
+/** Hace sonar una nota en el instante `t` (`seconds`: lo que dura en esta partitura). */
+export function playNote(
+  ac: BaseAudioContext,
+  dest: AudioNode,
+  note: Note,
+  t: number,
+  seconds: number,
+) {
   switch (note.part) {
     case 'melody':
       marimba(ac, dest, t, note.midi[0]!, 0.07)
@@ -296,6 +178,51 @@ export function playNote(ac: BaseAudioContext, dest: AudioNode, note: Note, t: n
       for (const at of [0, 0.009, 0.018]) burst(ac, dest, t + at, 'bandpass', 1500, 0.03, 0.012)
       burst(ac, dest, t + 0.02, 'bandpass', 1300, 0.02, 0.07)
       break
+    case 'box': {
+      // Cajita de música: la púa que salta, con el metal agudo encima.
+      const f = mtof(note.midi[0]!)
+      const ring = 0.7 + note.beats * 0.45
+      partial(ac, dest, t, f, 0.055, ring, 'sine', 0.002)
+      partial(ac, dest, t, f * 2, 0.012, ring * 0.6, 'sine', 0.002)
+      partial(ac, dest, t, f * 4.2, 0.006, 0.12, 'sine', 0.001)
+      break
+    }
+    case 'kalimba': {
+      // La lengüeta de metal sobre madera: redonda, con un golpecito al principio.
+      const f = mtof(note.midi[0]!)
+      partial(ac, dest, t, f, 0.065, 0.55 + note.beats * 0.3, 'sine', 0.003)
+      partial(ac, dest, t, f * 2.02, 0.01, 0.25, 'sine', 0.002)
+      partial(ac, dest, t, f * 5.4, 0.007, 0.05, 'sine', 0.001)
+      break
+    }
+    case 'keys': {
+      // Piano eléctrico, muy atrás.
+      const f = mtof(note.midi[0]!)
+      partial(ac, dest, t, f, 0.024, 0.9, 'triangle', 0.008)
+      partial(ac, dest, t, f * 2, 0.006, 0.4, 'sine', 0.004)
+      break
+    }
+    case 'deep':
+      partial(ac, dest, t, mtof(note.midi[0]!), 0.06, 2.2, 'sine', 0.02)
+      partial(ac, dest, t, mtof(note.midi[0]! + 12), 0.018, 1.4, 'triangle', 0.02)
+      break
+    case 'pad': {
+      // El colchón: entra y sale despacio, sin que se note dónde empieza.
+      const soft = lowpass(ac, dest, 1100)
+      for (const midi of note.midi) swell(ac, soft, t, mtof(midi), 0.012, seconds)
+      break
+    }
+    case 'strum': {
+      // Ukelele: las cuerdas casi juntas, un rasguido para abajo y otro para arriba.
+      const soft = lowpass(ac, dest, 3200)
+      const up = note.beat % 1 !== 0
+      const strings = up ? [...note.midi].reverse().slice(0, 3) : note.midi
+      strings.forEach((midi, i) => {
+        partial(ac, soft, t + i * 0.011, mtof(midi), up ? 0.011 : 0.016, 0.22, 'triangle', 0.002)
+        partial(ac, soft, t + i * 0.011, mtof(midi) * 2, up ? 0.004 : 0.006, 0.1, 'sine', 0.001)
+      })
+      break
+    }
     case 'shaker':
       // En los contratiempos, un poquito más fuerte: eso es lo que hace bailar.
       burst(ac, dest, t, 'bandpass', 7500, note.midi[0] ? 0.012 : 0.007, 0.03)
@@ -305,9 +232,16 @@ export function playNote(ac: BaseAudioContext, dest: AudioNode, note: Note, t: n
 
 // ── El reproductor ──────────────────────────────────────────────────────────
 
-let wanted = false
+/** La que tiene que sonar ahora (null: ninguna). */
+let wanted: Tune | null = null
 let timer: number | undefined
-let run: { gain: GainNode; origin: number; index: number; loop: number } | null = null
+let run: {
+  tune: Tune
+  gain: GainNode
+  origin: number
+  index: number
+  loop: number
+} | null = null
 
 function fadeOut() {
   if (!run) return
@@ -326,30 +260,35 @@ function tick() {
   if (!output) {
     // Sin sonido, con la pestaña oculta o porque ya no se quiere: se apaga despacio.
     fadeOut()
-    if (!wanted && timer !== undefined) {
+    if (wanted === null && timer !== undefined) {
       window.clearInterval(timer)
       timer = undefined
     }
     return
   }
   const { ac, input } = output
+  const tune = wanted!
+  const score: Score = SCORES[tune]
+  // Cambió la temática (la vista previa del panel): se va una y entra la otra.
+  if (run && run.tune !== tune) fadeOut()
   if (!run) {
     const gain = ac.createGain()
     const now = ac.currentTime
     gain.gain.setValueAtTime(0, now)
-    gain.gain.linearRampToValueAtTime(LEVEL, now + 3)
+    gain.gain.linearRampToValueAtTime(score.level, now + 3)
     gain.connect(input)
-    // El levare (último tiempo de la vuelta anterior) suena enseguida.
-    run = { gain, origin: now + 0.2 + BEAT, index: FIRST, loop: -1 }
+    // Con levare, la primera vuelta arranca por el final de la anterior.
+    const index = score.notes.findIndex((n) => n.beat >= score.start)
+    run = { tune, gain, origin: now + 0.2 - score.start * score.beat, index, loop: 0 }
   }
   const horizon = ac.currentTime + 0.35
   for (;;) {
-    const note = SCORE[run.index]!
-    const at = run.origin + (run.loop * LOOP + note.beat) * BEAT
+    const note = score.notes[run.index]!
+    const at = run.origin + (run.loop * score.loop + note.beat) * score.beat
     if (at > horizon) break
-    if (at > ac.currentTime) playNote(ac, run.gain, note, at)
+    if (at > ac.currentTime) playNote(ac, run.gain, note, at, note.beats * score.beat)
     run.index++
-    if (run.index === SCORE.length) {
+    if (run.index === score.notes.length) {
       run.index = 0
       run.loop++
     }
@@ -361,16 +300,13 @@ function tick() {
  * silencia o se oculta la pestaña, se calla y vuelve a empezar después).
  * Devuelve cómo apagarla.
  */
-export function startMusic(): () => void {
+export function startMusic(tune: Tune): () => void {
   if (typeof window === 'undefined') return () => {}
-  wanted = true
+  wanted = tune
   if (timer === undefined) timer = window.setInterval(tick, 90)
   tick()
   return () => {
-    wanted = false
+    wanted = null
     tick()
   }
 }
-
-/** Para medir y probar: la partitura de una vuelta. */
-export const musicScore = { notes: SCORE, beat: BEAT, loop: LOOP }

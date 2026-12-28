@@ -3,26 +3,57 @@ import amistad from '../../../supabase/seed/themes/amistad.json'
 import cumpleanos from '../../../supabase/seed/themes/cumpleanos.json'
 import pareja from '../../../supabase/seed/themes/pareja.json'
 import { readThemeConfig } from '../config'
-import { musicScore, startMusic } from './music'
-import { playSound, themeSounds } from './sound'
+import { startMusic } from './music'
+import { SCORES, themeTune } from './music-scores'
+import { playSound } from './sound'
 
 describe('sonidos', () => {
-  it('suena solo la Ribbly de cumpleaños', () => {
-    expect(themeSounds(readThemeConfig(cumpleanos.config))).toBe(true)
-    expect(themeSounds(readThemeConfig(pareja.config))).toBe(false)
-    expect(themeSounds(readThemeConfig(amistad.config))).toBe(false)
+  it('cada temática tiene su música', () => {
+    expect(themeTune(readThemeConfig(cumpleanos.config))).toBe('cumple')
+    expect(themeTune(readThemeConfig(pareja.config))).toBe('pareja')
+    expect(themeTune(readThemeConfig(amistad.config))).toBe('amistad')
+  })
+
+  it('una temática nueva también suena, aunque no se sepa de qué es', () => {
+    expect(themeTune({ slides: [] })).toBe('tranquila')
+    expect(themeTune({ slides: [{ kind: 'cover.recipient', props: {} }] })).toBe('tranquila')
+    expect(
+      themeTune({
+        slides: [{ kind: 'cover.recipient' }, { kind: 'x', props: { look: 'pareja' } }],
+      }),
+    ).toBe('pareja')
   })
 
   it('sin navegador (servidor) no hace nada ni falla', () => {
     const stop = playSound('fanfare')
     expect(() => stop()).not.toThrow()
-    const stopMusic = startMusic()
+    const stopMusic = startMusic('pareja')
     expect(() => stopMusic()).not.toThrow()
   })
 })
 
-describe('música de fondo', () => {
-  const { notes, loop } = musicScore
+describe.each(Object.entries(SCORES))('partitura: %s', (_name, score) => {
+  it('entra justa en la vuelta, en orden y con notas que existen', () => {
+    const { notes, loop, start } = score
+    expect(notes.length).toBeGreaterThan(100)
+    expect(notes.some((n) => n.beat >= start)).toBe(true)
+    let last = 0
+    for (const note of notes) {
+      expect(note.beat).toBeGreaterThanOrEqual(last)
+      expect(note.beat + note.beats).toBeLessThanOrEqual(loop + 0.001)
+      last = note.beat
+      if (['kick', 'clap', 'shaker'].includes(note.part)) continue
+      expect(note.midi.length).toBeGreaterThan(0)
+      for (const midi of note.midi) {
+        expect(midi).toBeGreaterThanOrEqual(30)
+        expect(midi).toBeLessThanOrEqual(100)
+      }
+    }
+  })
+})
+
+describe('el vals del cumpleaños', () => {
+  const { notes, loop } = SCORES.cumple
   const melody = notes.filter((n) => n.part === 'melody')
 
   it('la vuelta entra justa: todo dentro de los 32 compases y ordenado', () => {

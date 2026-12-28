@@ -2,16 +2,20 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Share2 } from 'lucide-react'
 import { useState } from 'react'
 import { EmojiText } from '@/ui/Icon'
+import { useCue, useSound } from '../player/use-sound'
 import { Appear, frames, Loop, spring } from './motion'
 import { shareOrCopy, type Props } from './shared'
 
 export function StoryDedication({ theme, buyer, ctx }: Props<'story.dedication'>) {
   const active = ctx.active
   const [notice, setNotice] = useState<string | null>(null)
+  const play = useSound()
+  useCue(active, 'unfold', 0.2)
   const image = ctx.resolveMedia(buyer.photo) ?? ctx.resolveMedia(theme.defaultImage)
   const text = buyer.text.trim() || theme.defaultText
 
   const share = async () => {
+    play('tap')
     if (ctx.preview) return setNotice('En el regalo, este botón comparte el link.')
     const result = await shareOrCopy({
       title: 'Una carta especial',

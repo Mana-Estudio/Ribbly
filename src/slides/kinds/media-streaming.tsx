@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowDown, Play } from 'lucide-react'
 import { useId, useState } from 'react'
 import { EmojiText } from '@/ui/Icon'
+import { useCue, useSound } from '../player/use-sound'
 import { Appear, ease, spring } from './motion'
 import type { Props } from './shared'
 
@@ -9,6 +10,8 @@ export function MediaStreaming({ theme, ctx }: Props<'media.streaming'>) {
   const active = ctx.active
   const [platformIndex, setPlatformIndex] = useState(0)
   const [showIndex, setShowIndex] = useState(0)
+  const play = useSound()
+  useCue(active, 'projector', 0.2)
   const platform = theme.platforms[platformIndex] ?? theme.platforms[0]
   const show = platform?.shows[showIndex] ?? platform?.shows[0]
   const background = show?.image ? ctx.resolveMedia(show.image) : undefined
@@ -40,6 +43,7 @@ export function MediaStreaming({ theme, ctx }: Props<'media.streaming'>) {
               key={i}
               className={`bx-platform-btn ${selected ? 'is-active' : ''}`}
               onClick={() => {
+                play('tap')
                 setPlatformIndex(i)
                 setShowIndex(0)
               }}
@@ -110,7 +114,10 @@ export function MediaStreaming({ theme, ctx }: Props<'media.streaming'>) {
             <motion.button
               type="button"
               className="bx-movie-btn is-next"
-              onClick={() => setShowIndex((i) => (i + 1) % (platform?.shows.length || 1))}
+              onClick={() => {
+                play('flick')
+                setShowIndex((i) => (i + 1) % (platform?.shows.length || 1))
+              }}
               whileTap={{ scale: 0.95 }}
               transition={spring.snappy}
             >

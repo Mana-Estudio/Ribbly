@@ -3,6 +3,7 @@ import { useCalm } from '@/ui/motion'
 import { useState } from 'react'
 import { Bokeh, Bow, Burst, Heart, ROSE } from '../ribbly/art'
 import { Btn, editable, piece, Stage, T, TapMark, u } from '../ribbly/ui'
+import { useCue } from '../player/use-sound'
 import { Appear, ease, frames, Loop, Pop, spring } from './motion'
 import type { Props } from './shared'
 
@@ -24,6 +25,7 @@ export function CoverGift({ theme, ctx }: Props<'cover.gift'>) {
   const [open, setOpen] = useState(false)
   // Al volver a la portada, la caja está cerrada de nuevo.
   if (!active && open) setOpen(false)
+  useCue(active && open, 'unbox')
   const name = ctx.recipientName || 'Alguien especial'
 
   const tap = () => (open ? ctx.next() : setOpen(true))

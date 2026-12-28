@@ -3,6 +3,7 @@ import { useCalm } from '@/ui/motion'
 import { useEffect, useRef, useState } from 'react'
 import { Emoji, EmojiText } from '@/ui/Icon'
 import { RichText } from '../RichText'
+import { useSound } from '../player/use-sound'
 import { Appear, ease, frames, Loop, Pop, spring } from './motion'
 import type { Props } from './shared'
 
@@ -20,21 +21,35 @@ export function GameJackpot({ theme, ctx }: Props<'game.jackpot'>) {
   const [spinning, setSpinning] = useState(false)
   const [stopped, setStopped] = useState([true, true, true])
   const [won, setWon] = useState(false)
+  const play = useSound()
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
 
   const spin = () => {
     if (spinning) return
+    play('lever')
+    play('spin', { duration: 2.4 })
     setSpinning(true)
     setStopped([false, false, false])
     setWon(false)
     const at = (ms: number, fn: () => void) => timers.current.push(setTimeout(fn, ms))
-    at(1200, () => setStopped([true, false, false]))
-    at(1800, () => setStopped([true, true, false]))
+    at(1200, () => {
+      play('clunk', { step: 0 })
+      setStopped([true, false, false])
+    })
+    at(1800, () => {
+      play('clunk', { step: 1 })
+      setStopped([true, true, false])
+    })
     at(2500, () => {
+      play('clunk', { step: 2 })
       setStopped([true, true, true])
       setSpinning(false)
-      at(500, () => setWon(true))
+      at(500, () => {
+        play('fanfare')
+        play('coins')
+        setWon(true)
+      })
       if (!ctx.preview && typeof navigator !== 'undefined' && 'vibrate' in navigator)
         navigator.vibrate([100, 50, 100, 50, 300])
     })

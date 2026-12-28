@@ -1,10 +1,12 @@
 import { EmojiText, Icon } from '@/ui/Icon'
+import { useCue } from '../player/use-sound'
 import { Appear, frames, Loop, Pop } from './motion'
 import type { Props } from './shared'
 
 /** Portada clásica (la de Pareja). Con video o imagen de fondo sirve para cualquier temática. */
 export function CoverRecipient({ theme, ctx }: Props<'cover.recipient'>) {
   const active = ctx.active
+  useCue(active, 'chime', 0.6)
   const video = ctx.resolveMedia(theme.backgroundVideo)
   const image = video ? undefined : ctx.resolveMedia(theme.backgroundImage)
   return (

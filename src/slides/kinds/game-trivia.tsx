@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Emoji, EmojiText, Icon } from '@/ui/Icon'
 import { ConfettiLayer, LogoPattern } from '../player/effects'
 import { RichText } from '../RichText'
+import { useCue, useSound } from '../player/use-sound'
 import { ease, frames, Loop, shake, spring } from './motion'
 import type { Props } from './shared'
 
@@ -28,9 +29,12 @@ export function GameTrivia({ theme, ctx }: Props<'game.trivia'>) {
 
   const question = questions[qIndex]
   const correctIndex = question ? Math.min(question.correct, question.options.length) - 1 : -1
+  const play = useSound()
+  useCue(ctx.active && current === 'prize', 'fanfare')
 
   const answer = (index: number) => {
     if (selected !== null || !question) return
+    play(index === correctIndex ? 'success' : 'miss')
     setSelected(index)
     timer.current = setTimeout(() => {
       if (index === correctIndex) {
@@ -70,7 +74,10 @@ export function GameTrivia({ theme, ctx }: Props<'game.trivia'>) {
               <motion.button
                 type="button"
                 className="bx-btn-primary"
-                onClick={() => setView(questions.length ? 'game' : 'prize')}
+                onClick={() => {
+                  play('tap')
+                  setView(questions.length ? 'game' : 'prize')
+                }}
                 whileHover={{ y: -3 }}
                 whileTap={{ scale: 0.95 }}
                 transition={spring.snappy}
@@ -117,7 +124,10 @@ export function GameTrivia({ theme, ctx }: Props<'game.trivia'>) {
                     key="pedir"
                     type="button"
                     className="bx-hint-btn"
-                    onClick={() => setShowHint(true)}
+                    onClick={() => {
+                      play('chime')
+                      setShowHint(true)
+                    }}
                     exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.12 } }}
                     whileTap={{ scale: 0.95 }}
                   >

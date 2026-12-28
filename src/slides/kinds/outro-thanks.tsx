@@ -1,11 +1,14 @@
 import { motion } from 'framer-motion'
 import { RotateCcw } from 'lucide-react'
 import { EmojiText } from '@/ui/Icon'
+import { useCue, useSound } from '../player/use-sound'
 import { Appear, Pop, spring } from './motion'
 import type { Props } from './shared'
 
 export function OutroThanks({ theme, ctx }: Props<'outro.thanks'>) {
   const active = ctx.active
+  const play = useSound()
+  useCue(active, 'chime', 0.4)
   return (
     <div>
       <Pop as="h1" active={active} from={0.5} style={{ fontSize: '3rem', color: 'white' }}>
@@ -17,7 +20,10 @@ export function OutroThanks({ theme, ctx }: Props<'outro.thanks'>) {
       <Appear active={active} delay={0.45}>
         <motion.button
           type="button"
-          onClick={() => ctx.goTo(0)}
+          onClick={() => {
+            play('tap')
+            ctx.goTo(0)
+          }}
           whileHover={{ y: -2 }}
           whileTap={{ scale: 0.95 }}
           transition={spring.snappy}

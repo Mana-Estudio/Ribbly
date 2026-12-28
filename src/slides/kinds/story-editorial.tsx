@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { EmojiText } from '@/ui/Icon'
 import type { BuyerPhoto } from '../fields'
 import { RichText } from '../RichText'
+import { useCue, useSound } from '../player/use-sound'
 import { Appear, ease, spring } from './motion'
 import { ShareHint } from './share-hint'
 import type { Props } from './shared'
@@ -11,6 +12,8 @@ import type { Props } from './shared'
 export function StoryEditorial({ theme, ctx }: Props<'story.editorial'>) {
   const active = ctx.active
   const [hint, setHint] = useState(false)
+  const play = useSound()
+  useCue(active, 'pageflip', 0.15)
   const photo = ctx.buyerContent(theme.photoFromSlide)?.photo as BuyerPhoto | null | undefined
   const image = ctx.resolveMedia(photo) ?? ctx.resolveMedia(theme.fallbackImage)
 
@@ -104,7 +107,10 @@ export function StoryEditorial({ theme, ctx }: Props<'story.editorial'>) {
       <Appear active={active} delay={0.7} y={16} style={{ marginTop: 15 }}>
         <motion.button
           type="button"
-          onClick={() => setHint(true)}
+          onClick={() => {
+            play('tap')
+            setHint(true)
+          }}
           whileHover={{ y: -2 }}
           whileTap={{ scale: 0.95 }}
           transition={spring.snappy}

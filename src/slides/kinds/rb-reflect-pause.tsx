@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { EmojiText } from '@/ui/Icon'
 import { Stars } from '../ribbly/art'
 import { Btn, piece, Stage, Steps, T, u, useStored } from '../ribbly/ui'
+import { useSound } from '../player/use-sound'
 import { ease, spring } from './motion'
 import type { Props } from './shared'
 
@@ -20,6 +21,7 @@ export function ReflectPause({ theme, ctx }: Props<'reflect.pause'>) {
   const [view, setView] = useState<View>('intro')
   const [step, setStep] = useState(0)
   const [draft, setDraft] = useState('')
+  const play = useSound()
   const question = questions[step]
 
   const begin = () => {
@@ -34,6 +36,7 @@ export function ReflectPause({ theme, ctx }: Props<'reflect.pause'>) {
     const next = [...answers]
     next[step] = text
     setAnswers(next.slice(0, total))
+    play(step < total - 1 ? 'note' : 'success', { step })
     if (step < total - 1) {
       setStep(step + 1)
       setDraft(answers[step + 1] ?? '')

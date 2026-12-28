@@ -26,7 +26,8 @@ import { ConfettiLayer, FloatingParticles, GradientDrift } from './effects'
 import { ease, SLIDE_SPRING, spring } from './motion'
 import { youtubeId } from '../fields'
 import { startMusic } from './music'
-import { playSound, themeSounds } from './sound'
+import { themeTune } from './music-scores'
+import { playSound } from './sound'
 import { SoundProvider, useMuted } from './use-sound'
 import { salvageContent } from '../salvage'
 import { SlideGuard } from './SlideGuard'
@@ -149,9 +150,8 @@ export function Player({
     axis: editing ? 'x' : 'y',
   })
 
-  // Sonidos: en las temáticas que los tienen, salvo en el editor directo (ahí
-  // los toques son para editar).
-  const sounds = themeSounds(config) && !editing
+  // Sonidos: siempre, salvo en el editor directo (ahí los toques son para editar).
+  const sounds = !editing
   const heard = useRef(current)
   useEffect(() => {
     if (heard.current === current) return
@@ -164,9 +164,11 @@ export function Player({
   // pantalla de su canción, para que se escuche esa.
   const here = config.slides[current]
   const songHere =
-    here?.kind === 'media.video' && !!youtubeId(String(data.content[here.key]?.youtubeUrl ?? ''))
+    (here?.kind === 'media.video' || here?.kind === 'media.song') &&
+    !!youtubeId(String(data.content[here.key]?.youtubeUrl ?? ''))
   const music = sounds && variant === 'overlay' && !songHere
-  useEffect(() => (music ? startMusic() : undefined), [music])
+  const tune = themeTune(config)
+  useEffect(() => (music ? startMusic(tune) : undefined), [music, tune])
 
   const summaries = useMemo(
     () =>

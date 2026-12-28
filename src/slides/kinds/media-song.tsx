@@ -2,6 +2,7 @@ import { motion } from 'framer-motion'
 import { useCalm } from '@/ui/motion'
 import { EmojiText } from '@/ui/Icon'
 import { youtubeId } from '../fields'
+import { useCue } from '../player/use-sound'
 import { Appear, ease } from './motion'
 import type { Props } from './shared'
 
@@ -55,6 +56,8 @@ function Equalizer({ active }: { active: boolean }) {
  */
 export function MediaSong({ theme, buyer, ctx }: Props<'media.song'>) {
   const id = youtubeId(buyer.youtubeUrl)
+  // Con canción, suena la canción: el efecto es solo para cuando no hay.
+  useCue(ctx.active && !id, 'vinyl', 0.3)
   const params = new URLSearchParams({
     autoplay: '1',
     controls: '0',

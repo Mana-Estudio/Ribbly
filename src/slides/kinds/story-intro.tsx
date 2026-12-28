@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import type { CSSProperties, ReactNode } from 'react'
 import { EmojiText, Icon } from '@/ui/Icon'
+import { useCue } from '../player/use-sound'
 import { ease, frames, Loop, Pop, spring } from './motion'
 import { useSequence, type Props } from './shared'
 
@@ -37,6 +38,8 @@ const step = {
 
 export function StoryIntro({ theme, ctx }: Props<'story.intro'>) {
   const current = useSequence(ctx.active, [2200, 5500])
+  useCue(ctx.active && current === 1, 'whoosh')
+  useCue(ctx.active && current === 2, 'chime', 0.2)
 
   return (
     <div

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { EmojiText, Icon } from '@/ui/Icon'
 import { RichText } from '../RichText'
 import { SUMMARY_ICONS } from '../summary-icons'
+import { useCue, useSound } from '../player/use-sound'
 import { ease, spring } from './motion'
 import { useActivated, type Props } from './shared'
 
@@ -25,6 +26,10 @@ export function OutroSummary({ theme, ctx }: Props<'outro.summary'>) {
   const [phase, setPhase] = useState<Phase>('intro')
   const [run, setRun] = useState(0)
   const items = ctx.summaries
+  const play = useSound()
+  useCue(ctx.active && phase === 'intro', 'projector', 0.3)
+  useCue(ctx.active && phase === 'timeline', 'whoosh')
+  useCue(ctx.active && phase === 'outro', 'fanfare')
   const timelineMs = items.length * ITEM_DELAY * 1000 + SCROLL_START * 1000 + 2000
   const scrollPx = Math.max(0, items.length * PX_PER_ITEM)
 
@@ -38,6 +43,7 @@ export function OutroSummary({ theme, ctx }: Props<'outro.summary'>) {
   }, [activated, phase, run, timelineMs])
 
   const replay = () => {
+    play('tap')
     setPhase('intro')
     setRun((r) => r + 1)
   }

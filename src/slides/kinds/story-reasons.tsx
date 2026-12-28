@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { useCalm } from '@/ui/motion'
 import { useEffect, useState } from 'react'
 import { EmojiText } from '@/ui/Icon'
+import { useCue } from '../player/use-sound'
 import { Appear, Loop, spring } from './motion'
 import { useActivated, type Props } from './shared'
 
@@ -28,6 +29,11 @@ export function StoryReasons({ theme, buyer, ctx }: Props<'story.reasons'>) {
   if (state.signature !== signature) setState({ signature, index: 0, chars: 0, finished: false })
   const { index, chars, finished } = state
   const current = reasons[index] ?? ''
+
+  // Cada razón suena mientras se escribe, y al final una campanita.
+  const typing = ctx.active && !finished && index < reasons.length && chars < current.length
+  useCue(typing, 'write', 0, { duration: Math.max(0.4, current.length * 0.05), gain: 0.7 })
+  useCue(ctx.active && finished, 'success')
 
   useEffect(() => {
     if (!activated || finished) return

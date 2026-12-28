@@ -261,8 +261,3 @@ export function playSound(cue: Cue, opts: CueOptions = {}): Stop {
     window.setTimeout(() => bus.disconnect(), 250)
   }
 }
-
-/** Qué temáticas suenan: por ahora, la de cumpleaños (la que abre con la torta). */
-export function themeSounds(config: { slides: readonly { kind: string }[] }): boolean {
-  return config.slides.some((s) => s.kind === 'cover.cake')
-}

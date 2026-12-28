@@ -3,6 +3,7 @@ import { ArrowRight } from 'lucide-react'
 import { useState } from 'react'
 import { Emoji, EmojiText } from '@/ui/Icon'
 import { RichText } from '../RichText'
+import { useSound } from '../player/use-sound'
 import { Appear, ease, Pop, spring } from './motion'
 import { useSequence, type Props } from './shared'
 
@@ -18,6 +19,7 @@ export function ReflectGratitude({ theme, ctx }: Props<'reflect.gratitude'>) {
   const [view, setView] = useState<View>('intro')
   const [step, setStep] = useState(0)
   const [answer, setAnswer] = useState('')
+  const play = useSound()
   const introStep = useSequence(ctx.active && view === 'intro', [1500, 4500])
   const questions = theme.questions.length
     ? theme.questions
@@ -27,9 +29,11 @@ export function ReflectGratitude({ theme, ctx }: Props<'reflect.gratitude'>) {
 
   const next = () => {
     if (step < questions.length - 1) {
+      play('note', { step })
       setAnswer('')
       setStep(step + 1)
     } else {
+      play('success')
       setView('outro')
     }
   }
@@ -135,7 +139,10 @@ export function ReflectGratitude({ theme, ctx }: Props<'reflect.gratitude'>) {
             <Pop active={ctx.active && introStep >= 2} from={0.8} y={10} style={{ marginTop: 40 }}>
               <motion.button
                 type="button"
-                onClick={() => setView('questions')}
+                onClick={() => {
+                  play('tap')
+                  setView('questions')
+                }}
                 whileHover={{ y: -2 }}
                 whileTap={{ scale: 0.95 }}
                 transition={spring.snappy}

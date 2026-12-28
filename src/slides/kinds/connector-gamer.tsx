@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion'
 import { useCalm } from '@/ui/motion'
 import { Emoji, EmojiText } from '@/ui/Icon'
+import { useCue } from '../player/use-sound'
 import { Appear, frames, Loop, Pop } from './motion'
 import type { Props } from './shared'
 
@@ -15,6 +16,7 @@ const SHAPES = [
 export function ConnectorGamer({ theme, ctx }: Props<'connector.gamer'>) {
   const active = ctx.active
   const calm = useCalm()
+  useCue(active, 'coins', 0.7, { gain: 0.6 })
   return (
     <div
       style={{

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Emoji, EmojiText, Icon } from '@/ui/Icon'
 import { ConfettiLayer, GradientDrift } from '../player/effects'
 import { RichText } from '../RichText'
+import { useCue, useSound } from '../player/use-sound'
 import { Appear, ease, frames, Loop, spring } from './motion'
 import { useSequence, type Props } from './shared'
 
@@ -25,8 +26,12 @@ export function GameFortune({ theme, ctx }: Props<'game.fortune'>) {
   useEffect(() => () => clearTimeout(timer.current), [])
 
   const current: View | 'intro' = view ?? (intro > lines.length ? 'choose' : 'intro')
+  const play = useSound()
+  useCue(ctx.active && intro > 0 && intro <= lines.length, 'chime')
+  useCue(ctx.active && current === 'result', 'success')
 
   const pick = () => {
+    play('wrapper')
     const fortunes = theme.fortunes.length ? theme.fortunes : ['']
     setMessage(fortunes[Math.floor(Math.random() * fortunes.length)]!)
     setView('opening')

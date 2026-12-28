@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { Emoji, EmojiText } from '@/ui/Icon'
 import { seededRandom } from '../player/effects'
 import { RichText } from '../RichText'
+import { useSound } from '../player/use-sound'
 import { Appear, ease, Pop, spring } from './motion'
 import { useSequence, type Props } from './shared'
 
@@ -18,6 +19,7 @@ const fade = {
 export function ReflectJournal({ theme, ctx }: Props<'reflect.journal'>) {
   const [view, setView] = useState<View>('intro')
   const [entry, setEntry] = useState('')
+  const play = useSound()
   const introStep = useSequence(ctx.active && view === 'intro', [1500, 4000])
   const calm = useCalm()
   const canSave = entry.trim().length > 5
@@ -175,7 +177,10 @@ export function ReflectJournal({ theme, ctx }: Props<'reflect.journal'>) {
             >
               <motion.button
                 type="button"
-                onClick={() => setView('writing')}
+                onClick={() => {
+                  play('pageflip')
+                  setView('writing')
+                }}
                 whileHover={{ y: -2 }}
                 whileTap={{ scale: 0.95 }}
                 transition={spring.snappy}
@@ -275,7 +280,11 @@ export function ReflectJournal({ theme, ctx }: Props<'reflect.journal'>) {
             <div style={{ display: 'flex', justifyContent: 'center', marginTop: 30 }}>
               <motion.button
                 type="button"
-                onClick={() => canSave && setView('outro')}
+                onClick={() => {
+                  if (!canSave) return
+                  play('signature')
+                  setView('outro')
+                }}
                 disabled={!canSave}
                 animate={{ opacity: canSave ? 1 : 0.5, scale: canSave ? 1 : 0.95 }}
                 whileHover={canSave ? { y: -2 } : undefined}

@@ -1,10 +1,12 @@
 import { Emoji, EmojiText } from '@/ui/Icon'
 import { RichText } from '../RichText'
+import { useCue } from '../player/use-sound'
 import { Appear, frames, Loop, Pop } from './motion'
 import { tint, type Props } from './shared'
 
 export function CoverFriends({ theme, ctx }: Props<'cover.friends'>) {
   const active = ctx.active
+  useCue(active, 'chime', 0.6)
   return (
     <div
       style={{

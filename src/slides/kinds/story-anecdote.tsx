@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Heart, Share2 } from 'lucide-react'
 import { useState } from 'react'
 import { EmojiText, Icon } from '@/ui/Icon'
+import { useCue, useSound } from '../player/use-sound'
 import { Appear, Pop, spring } from './motion'
 import { ShareHint } from './share-hint'
 import type { Props } from './shared'
@@ -17,6 +18,8 @@ export function StoryAnecdote({ theme, buyer, ctx }: Props<'story.anecdote'>) {
   const [liked, setLiked] = useState(false)
   const [likes, setLikes] = useState(0)
   const [hint, setHint] = useState(false)
+  const play = useSound()
+  useCue(active, 'photo', 0.25)
   const image = ctx.resolveMedia(buyer.photo) ?? ctx.resolveMedia(theme.fallbackImage)
   const title = buyer.title.trim() || theme.defaultTitle
   const text = buyer.text.trim() || theme.defaultText
@@ -149,7 +152,10 @@ export function StoryAnecdote({ theme, buyer, ctx }: Props<'story.anecdote'>) {
           >
             <motion.button
               type="button"
-              onClick={() => setHint(true)}
+              onClick={() => {
+                play('tap')
+                setHint(true)
+              }}
               whileTap={{ scale: 0.96 }}
               transition={spring.snappy}
               style={{
@@ -174,6 +180,7 @@ export function StoryAnecdote({ theme, buyer, ctx }: Props<'story.anecdote'>) {
             <motion.button
               type="button"
               onClick={() => {
+                play(liked ? 'tap' : 'heart')
                 setLiked((l) => !l)
                 if (!liked) setLikes((n) => n + 1)
               }}

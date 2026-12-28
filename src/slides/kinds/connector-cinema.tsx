@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { Emoji, EmojiText } from '@/ui/Icon'
+import { useCue } from '../player/use-sound'
 import { ease } from './motion'
 import { useSequence, type Props } from './shared'
 
@@ -11,6 +12,8 @@ export function ConnectorCinema({ theme, ctx }: Props<'connector.cinema'>) {
   const step = useSequence(ctx.active, [300, 3500])
   const open = ctx.active && step >= 1
   const textStep = step >= 2 ? 1 : 0
+  useCue(open, 'curtain')
+  useCue(ctx.active && textStep === 1, 'popcorn')
 
   return (
     <div className="bx-cinema">

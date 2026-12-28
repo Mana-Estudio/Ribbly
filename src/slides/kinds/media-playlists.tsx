@@ -2,11 +2,13 @@ import { motion } from 'framer-motion'
 import { Play } from 'lucide-react'
 import { EmojiText } from '@/ui/Icon'
 import type { BuyerPhoto } from '../fields'
+import { useCue } from '../player/use-sound'
 import { Appear, ease, frames, Loop, Pop, spring } from './motion'
 import type { Props } from './shared'
 
 export function MediaPlaylists({ theme, ctx }: Props<'media.playlists'>) {
   const active = ctx.active
+  useCue(active, 'cassette', 0.2)
   const photo = ctx.buyerContent(theme.photoFromSlide)?.photo as BuyerPhoto | null | undefined
   const header = ctx.resolveMedia(photo) ?? ctx.resolveMedia(theme.fallbackImage)
   const first = theme.playlists[0]

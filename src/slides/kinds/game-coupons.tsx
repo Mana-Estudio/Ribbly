@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { useState } from 'react'
 import { Emoji, EmojiText } from '@/ui/Icon'
 import { LogoPattern } from '../player/effects'
+import { useSound } from '../player/use-sound'
 import { Appear, ease, frames, Loop, spring } from './motion'
 import type { Props } from './shared'
 
@@ -22,6 +23,7 @@ export function GameCoupons({ theme, buyer, ctx }: Props<'game.coupons'>) {
   const active = ctx.active
   const [open, setOpen] = useState<Ticket | null>(null)
   const [read, setRead] = useState<number[]>([])
+  const play = useSound()
 
   const styles = theme.examples.length
     ? theme.examples
@@ -41,6 +43,7 @@ export function GameCoupons({ theme, buyer, ctx }: Props<'game.coupons'>) {
     : styles.map((s, i) => ({ id: i, ...s }))
 
   const close = () => {
+    play('tap')
     if (open && !read.includes(open.id)) setRead((r) => [...r, open.id])
     setOpen(null)
   }
@@ -93,7 +96,10 @@ export function GameCoupons({ theme, buyer, ctx }: Props<'game.coupons'>) {
               type="button"
               key={t.id}
               className="bx-ticket"
-              onClick={() => setOpen(t)}
+              onClick={() => {
+                play('flip')
+                setOpen(t)
+              }}
               variants={{
                 hidden: { opacity: 0, y: 24, scale: 0.95 },
                 show: {

@@ -88,7 +88,9 @@ test.describe('bandeja del equipo', () => {
   test.skip(process.env.DEMO_MODE !== '1', 'El panel se prueba en modo demo')
 
   test('el equipo responde en vivo y el cliente lo ve sin recargar', async ({ page, browser }) => {
-    const message = `No me llegó el mail del editor (${stamp()})`
+    // El código va primero: es lo que se ve en la bandeja, y no se repite entre corridas.
+    const id = stamp()
+    const message = `${id}: no me llegó el mail del editor`
     await page.goto('/galeria')
     const dialog = await createTicket(page, message)
 
@@ -100,7 +102,7 @@ test.describe('bandeja del equipo', () => {
     await admin.getByRole('button', { name: 'Entrar' }).click()
     await admin.waitForURL(/\/admin\/soporte/, { timeout: 30_000 })
 
-    await admin.getByRole('button', { name: new RegExp(message.slice(0, 25)) }).click()
+    await admin.getByRole('button', { name: new RegExp(id) }).click()
     await expect(admin.getByRole('log')).toContainText(message)
     const reply = `¡Hola! Ya te reenviamos el link (${stamp()})`
     await admin.getByLabel('Respuesta al cliente').fill(reply)
